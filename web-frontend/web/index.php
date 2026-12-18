@@ -39,11 +39,9 @@ if (defined('DEBUG_MODE') && DEBUG_MODE) {
 // Initialize controllers
 require_once 'controllers/AuthController.php';
 require_once 'controllers/LogController.php';
-require_once 'controllers/UserController.php';
 
 $authController = new AuthController();
 $logController = new LogController();
-$userController = new UserController();
 
 // ... rest of your index.php code
 
@@ -121,6 +119,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'manage_users') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
     
+    require_once 'controllers/UserController.php';
+    $userController = new UserController();
+    
     // Get user data
     $data = $userController->index();
     
@@ -153,6 +154,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'create_user') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
     
+    require_once 'controllers/UserController.php';
+    $userController = new UserController();
+    
     // Process user creation
     $userController->createUser();
     
@@ -164,6 +168,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'create_user') {
 if (isset($_GET['action']) && $_GET['action'] === 'delete_user') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
+    
+    require_once 'controllers/UserController.php';
+    $userController = new UserController();
     
     // Process user deletion
     $userController->deleteUser();
