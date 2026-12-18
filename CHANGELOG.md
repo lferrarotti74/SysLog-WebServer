@@ -4,6 +4,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 ### Added
+- GitHub workflows (CI, SonarQube, releases, branch sync), Dependabot and a stack smoke test
 - "TLS Certificate" page for admins: public certificate download, names, expiry, fingerprint, port
 - Export to `.log` (RFC5424) and CSV; "Keep original times" on import
 - "Only duplicates" filter and "Remove all duplicates"

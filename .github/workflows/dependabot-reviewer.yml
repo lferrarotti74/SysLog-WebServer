@@ -1,0 +1,22 @@
+# Reviews Dependabot pull requests to dev. Merging stays manual: dev has no required checks,
+# so auto-merge would merge at once, before CI finishes.
+# Trigger is pull_request: GitHub blocks pull_request_target in public repositories by default.
+# REPO_TOKEN is not passed on purpose: the built-in token is enough while auto-merge is off, and
+# `gh pr edit` fails with a personal token that lacks the read:org scope.
+name: Dependabot Reviewer
+
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  dependabot-review:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/dependabot-reviewer.yml@a759bab3cbc3328fa77c37d79fd2cdfda1971d81
+    with:
+      auto_merge: false

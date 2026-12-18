@@ -1,0 +1,68 @@
+# Lint and an end-to-end test of the whole stack. Nothing here publishes.
+# Documentation-only changes skip the jobs. This is done per job, not with "paths-ignore":
+# a skipped job satisfies a required status check, a workflow that never starts does not.
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        # For dev, compare with main: everything the pull request would bring, not just the last push
+        run: |
+          if [ "$EVENT" = pull_request ]; then range="$PR_BASE...HEAD"
+          elif [ "$REF" = dev ]; then range="origin/main...HEAD"
+          else range="$BEFORE..HEAD"; fi
+          # If the comparison is not possible (first push, rewritten history), run everything
+          if files=$(git diff --name-only "$range") && ! grep -qvE '(\.md$|^LICENSE$)' <<<"$files"; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  lint:
+    name: Lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - name: ShellCheck
+        run: git ls-files '*.sh' | xargs shellcheck --severity=error
+      - name: PHP syntax
+        run: |
+          docker run --rm -v "$PWD:/src:ro" php:8.4-cli sh -c \
+            'find /src/web-frontend -name "*.php" -print0 | xargs -0 -n1 php -l >/dev/null'
+
+  smoke:
+    name: Stack smoke test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - run: scripts/smoke-test.sh

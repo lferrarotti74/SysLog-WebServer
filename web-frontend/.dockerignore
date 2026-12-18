@@ -1,0 +1,13 @@
+# Build context of the web image
+web/debug_helper.php
+web/logs/*
+!web/logs/.gitkeep
+**/*.md
+**/*.log
+**/.env*
+**/.DS_Store
+**/*.swp
+**/*~
+**/Thumbs.db
+**/*.pem
+**/*.key

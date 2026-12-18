@@ -1,0 +1,15 @@
+name: Sync Main to Dev
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  sync-main-to-dev:
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/sync-main-to-dev.yml@a759bab3cbc3328fa77c37d79fd2cdfda1971d81
+    with:
+      source_branch: main
+      target_branch: dev

@@ -1,0 +1,10 @@
+# Build context of the syslog-server image
+**/*.md
+**/*.log
+**/.env*
+**/*.pem
+**/*.key
+**/.DS_Store
+**/*.swp
+**/*~
+**/Thumbs.db

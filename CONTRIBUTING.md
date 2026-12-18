@@ -30,3 +30,7 @@ Also try the pages you touched with the production image, which has no debug hel
 - Pin image versions; bump them on purpose and test.
 - Update the documentation and [CHANGELOG.md](CHANGELOG.md) with your change.
 - Keep commits focused, with a message that says why.
+
+## Testing
+`./scripts/smoke-test.sh` builds a throwaway copy of the stack, checks it end to end and removes it.
+CI runs it on every push and pull request.
