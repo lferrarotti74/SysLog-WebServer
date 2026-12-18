@@ -38,3 +38,8 @@ with `syslog-server`.
 | `/var/log/rsyslog`  | Log files |
 | `/etc/rsyslog.d`    | Extra `rsyslog` configuration |
 | `/var/lib/mysql`    | Database (MySQL container) |
+
+## Behind HTTPS
+The web interface is plain HTTP. Behind an HTTPS reverse proxy the session cookie is not marked `secure`
+unless `session_cookie_secure` is set in `config.php`; see
+[SECURITY.md](https://github.com/lferrarotti74/SysLog-WebServer/blob/main/SECURITY.md).
