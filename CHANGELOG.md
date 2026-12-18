@@ -1,0 +1,23 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/).
+
+## [Unreleased]
+### Added
+- Export to `.log` (RFC5424) and CSV; "Keep original times" on import
+- "Only duplicates" filter and "Remove all duplicates"
+- Auto refresh, items per page above and below the table
+- Automatic TLS certificates for the database, MySQL upgrade script, test dataset script
+- Confirmation prompts for database cleanup
+
+### Changed
+- The port 1514 certificate is no longer built into the image: each installation creates its own.
+  Devices that trust the old one need the new CA certificate
+- MySQL 8.0 to 26.10, Alpine pinned to 3.25
+- Compact pagination; import limit 50 MB
+- Duplicates now include the device time, so repeated events are no longer deleted
+
+### Fixed
+- Upload page showed "No direct script access allowed"
+- Large imports ran out of memory in development
+- "Reset Cleanup" ran the selected cleanup

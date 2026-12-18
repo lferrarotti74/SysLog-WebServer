@@ -1,92 +1,73 @@
 # SysLog-WebServer
 
-A web-based syslog server and viewer with MySQL backend.
+A self-hosted syslog server with a web viewer: `rsyslog` receives messages, MySQL stores them,
+and a PHP application lets you search and manage them.
 
-## Project Structure
+## Features
+- Syslog over UDP and TCP (514) and TLS (1514)
+- Search and filters (text, facility, program, host, severity, dates, only duplicates)
+- Compact pagination and optional auto refresh (page 1, stops after 10 minutes)
+- Admin tools: import, export (`.log` and CSV), cleanup, duplicate removal, user management
+- TLS between `rsyslog` and MySQL and on port 1514, with certificates created per installation
 
-- `syslog-server/`: Contains the syslog server components
-- `web-frontend/`: Contains the PHP web application
-- `docker-compose.yml`: Production Docker Compose configuration
-- `docker-compose.dev.yml`: Development Docker Compose configuration
-- `dev-setup.sh`: Development environment setup script
+## Quick start
+Requires Docker with Compose v2.
 
-## Development Environment
+1. Create `.env` in the project folder, with your own passwords:
+   ```ini
+   MYSQL_ROOT_PASSWORD=change-me
+   MYSQL_USER=sysloguser
+   MYSQL_PASSWORD=change-me-too
+   MYSQL_DATABASE=syslog
+   TZ=Europe/Vienna
+   # Names/IPs your devices use for TLS on port 1514
+   SYSLOG_TLS_NAMES=logs.example.lan
+   ```
+2. Start the stack:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Open <http://localhost:8080>, sign in as `admin` / `admin123` and **change the password at once**.
+4. Send a test message:
+   ```bash
+   logger -n 127.0.0.1 -P 514 -d "hello syslog"
+   ```
 
-### Setup
+> Keep `MYSQL_DATABASE=syslog`: parts of the setup still expect that name.
 
-To set up the development environment:
+## Services
+| Service         | Image                  | Ports                     | Purpose                        |
+|-----------------|------------------------|---------------------------|--------------------------------|
+| `certs`         | `alpine:3.25`          | none                      | Creates and renews certificates, then exits |
+| `mysql`         | `mysql:26.10`          | none                      | Storage                        |
+| `syslog-server` | Alpine 3.25 (built)    | 514/udp, 514/tcp, 1514/tcp | `rsyslog` and `stunnel`       |
+| `web-frontend`  | PHP 8.4 Apache (built) | 8080                      | Web viewer                     |
 
+## Project structure
+- `syslog-server/`: syslog image and database scripts
+- `web-frontend/`: PHP application and its images
+- `certs/`: certificate generator
+- `scripts/`: `upgrade-mysql.sh`, `dataset.sh`
+- `docs/`: database, TLS, upgrade, export/import and dataset guide
+- `docker-compose.yml`: production; `docker-compose.dev.yml`: development override
+
+## Development
 ```bash
 ./dev-setup.sh start
 ```
+or open the folder in VS Code and choose **Reopen in Container**. The web code is mounted live.
+`debug_helper.php` (ignored by git) adds error reporting and a debug panel. `config.php` loads it
+when present, and the production image removes it. `./dev-setup.sh debug-helper` creates it.
 
-This will:
-1. Create the debug_helper.php file if it doesn't exist
-2. Start the containers using docker-compose.dev.yml
-3. Mount the web directory as a volume for hot reloading
-
-### Debug Helper
-
-The `debug_helper.php` file is automatically created and used only in the development environment. It provides:
-
-- Enhanced error reporting
-- Debug logging functions
-- Debug panel in the web interface
-
-To manually create or update the debug helper:
-
-```bash
-./dev-setup.sh debug-helper
-```
-
-### Development Features
-
-- Hot reloading of PHP files
-- Debug panel with session, request, and database information
-- Auto-prepended debug helper
-- Xdebug support
-
-## Production Environment
-
-### Deployment
-
-To deploy the production environment:
-
-```bash
-docker-compose up -d
-```
-
-### Production Features
-
-- Optimized Docker images
-- No debugging overhead
-- Secure file permissions
-- Health checks
-
-### Important Notes
-
-- The `debug_helper.php` file is excluded from version control via .gitignore
-- The production Dockerfile explicitly excludes debug_helper.php
-- Debug mode is disabled in production
-
-## Database, TLS and log data
-
-The database connection uses TLS with certificates created automatically on start.
-For manual certificates, upgrading from MySQL 8.0, export/import and test datasets see
-[docs/database-and-tls.md](docs/database-and-tls.md).
-
-## Configuration
-
-Environment variables can be set in the `.env` file:
-
-- `MYSQL_USER`: MySQL username
-- `MYSQL_PASSWORD`: MySQL password
-- `MYSQL_DATABASE`: MySQL database name
-- `MYSQL_ROOT_PASSWORD`: MySQL root password
-- `TZ`: Timezone
+## Data, TLS and upgrades
+See [docs/database-and-tls.md](docs/database-and-tls.md). Upgrading from MySQL 8.0 needs a script:
+do not just change the image.
 
 ## Security
+The setup is meant for a trusted network: the web interface is plain HTTP. Read
+[SECURITY.md](SECURITY.md) before exposing it.
 
-- Config files have restricted permissions (chmod 600)
-- Debug tools are only available in development
-- Session security settings are enforced
+## Contributing and license
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+Released under the [MIT License](LICENSE); bundled components are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
