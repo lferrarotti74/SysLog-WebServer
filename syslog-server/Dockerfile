@@ -4,7 +4,7 @@ FROM alpine:3.25
 ARG TZ=UTC
 ENV TZ=${TZ}
 
-# Install required packages
+# Install required packages, set the timezone and create the log directories
 RUN apk --no-cache update && apk --no-cache upgrade && apk --update --no-cache add \
     ca-certificates \
     mariadb-client \
@@ -13,10 +13,8 @@ RUN apk --no-cache update && apk --no-cache upgrade && apk --update --no-cache a
     rsyslog-gnutls \
     rsyslog-mysql \
     supervisor \
-    tzdata
-
-# Set the timezone and create the log directories
-RUN ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime \
+    tzdata \
+    && ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime \
     && echo "$TZ" > /etc/timezone \
     && mkdir -p /var/log/rsyslog /var/log/supervisor \
     && chmod 755 /var/log/rsyslog /var/log/supervisor

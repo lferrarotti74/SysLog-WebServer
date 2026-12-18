@@ -26,7 +26,7 @@ start() {
   echo "== starting MySQL $version"
   docker run -d --name $TMP -e MYSQL_ROOT_PASSWORD -v "$VOLUME":/var/lib/mysql mysql:"$version" >/dev/null
   for _ in $(seq 180); do
-    [ "$(docker inspect -f '{{.State.Running}}' $TMP)" = true ] || { docker logs --tail 30 $TMP; exit 1; }
+    [[ "$(docker inspect -f '{{.State.Running}}' $TMP)" = true ]] || { docker logs --tail 30 $TMP; exit 1; }
     echo 'select 1' | sql >/dev/null 2>&1 && return 0
     sleep 2
   done
@@ -52,7 +52,7 @@ ALTER USER IF EXISTS 'root'@'%' IDENTIFIED WITH caching_sha2_password BY '$MYSQL
 ALTER USER IF EXISTS '$MYSQL_USER'@'%' IDENTIFIED WITH caching_sha2_password BY '$MYSQL_PASSWORD';
 SQL
   left=$(echo "select concat(user,'@',host) from mysql.user where plugin='mysql_native_password'" | sql)
-  [ -z "$left" ] || { echo "Move these accounts to caching_sha2_password first: $left"; exit 1; }
+  [[ -z "$left" ]] || { echo "Move these accounts to caching_sha2_password first: $left"; exit 1; }
   stop
   current=8.4_next
 fi
