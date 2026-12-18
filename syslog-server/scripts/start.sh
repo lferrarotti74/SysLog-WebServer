@@ -13,7 +13,7 @@ update-ca-certificates >/dev/null 2>&1
 
 # Port 1514 certificate, created by the "certs" service (or mounted by you)
 if [ ! -s /syslog-tls/server.pem ] || [ ! -s /syslog-tls/server.key ]; then
-  echo "Error: /syslog-tls/server.pem and server.key are required"
+  echo "Error: /syslog-tls/server.pem and server.key are required" >&2
   exit 1
 fi
 
@@ -69,7 +69,7 @@ while [ $counter -lt $MAX_RETRIES ] && [ "$MYSQL_UP" = false ]; do
 done
 
 if [ "$MYSQL_UP" = false ]; then
-  echo "Error: MySQL not available after $MAX_RETRIES attempts, giving up"
+  echo "Error: MySQL not available after $MAX_RETRIES attempts, giving up" >&2
   exit 1
 fi
 

@@ -1,7 +1,4 @@
 <div class="container-fluid mt-4">
-    <head>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-</head>
 <div class="d-flex justify-content-between align-items-center mb-3">
         <h2>Syslog Viewer</h2>
         <div>
@@ -106,7 +103,7 @@
         <div class="card-body">
             <form action="" method="post" class="form-inline" onsubmit="return confirm('Run cleanup: ' + this.cleanup_action.options[this.cleanup_action.selectedIndex].text + '?\nThis deletes log entries and cannot be undone.')">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '') ?>">
-                <select name="cleanup_action" class="form-control mr-2" required>
+                <select id="f-cleanup-action" aria-label="Cleanup option" name="cleanup_action" class="form-control mr-2" required>
                     <option value="" selected disabled>Select cleanup option...</option>
                     <option value="older_7d">Older than 1 week</option>
                     <option value="older_14d">Older than 2 weeks</option>
@@ -143,10 +140,10 @@
         <div class="card-body">
             <form action="" method="get" class="form-row align-items-center">
                 <div class="col-auto mb-2">
-                    <input type="text" name="search" class="form-control" placeholder="Search in message..." value="<?= htmlspecialchars($filters['search'] ?? '') ?>">
+                    <input type="text" id="f-search" aria-label="Search in message" name="search" class="form-control" placeholder="Search in message..." value="<?= htmlspecialchars($filters['search'] ?? '') ?>">
                 </div>
                 <div class="col-auto mb-2">
-                    <select name="facility" class="form-control">
+                    <select id="f-facility" aria-label="Facility" name="facility" class="form-control">
                         <option value="">All Facilities</option>
                         <?php foreach ($facilities as $f): ?>
                             <option value="<?= htmlspecialchars($f['Facility']) ?>" <?= ($filters['facility'] ?? '') == $f['Facility'] ? 'selected' : '' ?>><?= htmlspecialchars($f['FacilityName']) ?></option>
@@ -154,7 +151,7 @@
                     </select>
                 </div>
                 <div class="col-auto mb-2">
-                    <select name="program" class="form-control">
+                    <select id="f-program" aria-label="Program" name="program" class="form-control">
                         <option value="">All Programs</option>
                         <?php foreach ($programs as $p): ?>
                             <option value="<?= htmlspecialchars($p['ProgramName']) ?>" <?= ($filters['program'] ?? '') == $p['ProgramName'] ? 'selected' : '' ?>><?= htmlspecialchars($p['ProgramName']) ?></option>
@@ -162,7 +159,7 @@
                     </select>
                 </div>
                 <div class="col-auto mb-2">
-                    <select name="host" class="form-control">
+                    <select id="f-host" aria-label="Host" name="host" class="form-control">
                         <option value="">All Hosts</option>
                         <?php foreach ($hosts as $h): ?>
                             <option value="<?= htmlspecialchars($h['FromHost']) ?>" <?= ($filters['host'] ?? '') == $h['FromHost'] ? 'selected' : '' ?>><?= htmlspecialchars($h['FromHost']) ?></option>
@@ -170,7 +167,7 @@
                     </select>
                 </div>
                 <div class="col-auto mb-2">
-                    <select name="level" class="form-control">
+                    <select id="f-level" aria-label="Severity" name="level" class="form-control">
                         <option value="-1">All Severities</option>
                         <option value="0" <?= ($filters['level'] ?? '') === '0' ? 'selected' : '' ?>>Emergency</option>
                         <option value="1" <?= ($filters['level'] ?? '') === '1' ? 'selected' : '' ?>>Alert</option>
@@ -183,10 +180,10 @@
                     </select>
                 </div>
                 <div class="col-auto mb-2">
-                    <input type="date" name="date_from" class="form-control" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>">
+                    <input type="date" id="f-date-from" aria-label="From date" name="date_from" class="form-control" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>">
                 </div>
                 <div class="col-auto mb-2">
-                    <input type="date" name="date_to" class="form-control" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>">
+                    <input type="date" id="f-date-to" aria-label="To date" name="date_to" class="form-control" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>">
                 </div>
                 <div class="col-auto mb-2 ml-2">
                     <div class="form-check">

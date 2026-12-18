@@ -8,7 +8,7 @@ NC='\033[0m' # No Color
 
 debug_helper_path="./web-frontend/web/debug_helper.php"
 
-if [ ! -f "$debug_helper_path" ]; then
+if [[ ! -f "$debug_helper_path" ]]; then
     echo -e "${YELLOW}🔧 Creating debug_helper.php for development...${NC}"
     
     cat > "$debug_helper_path" << 'EOF'

@@ -19,14 +19,14 @@ if ($authController->getCurrentUser()) {
 if ($_POST) {
     $login = trim($_POST['login'] ?? '');
     $password = $_POST['password'] ?? '';
-    
+
     // Validate CSRF token
-    if (!isset($_POST['csrf_token']) || 
+    if (!isset($_POST['csrf_token']) ||
         !$sessionManager->validateCSRFToken($_POST['csrf_token'])) {
         $error = 'Security validation failed. Please try again.';
     }
     // Validate login credentials
-    else if ($login && $password) {
+    elseif ($login && $password) {
         if ($authController->login($login, $password)) {
             header('Location: index.php');
             exit();
@@ -36,7 +36,7 @@ if ($_POST) {
     } else {
         $error = 'Please enter both username/email and password.';
     }
-    
+
     // Regenerate CSRF token after form submission
     $sessionManager->regenerateCSRFToken();
 }

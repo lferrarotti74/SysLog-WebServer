@@ -5,7 +5,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 FILE=datasets/${2:-logs}.sql.gz
-run() { docker compose exec -T mysql sh -c "export MYSQL_PWD=\"\$MYSQL_ROOT_PASSWORD\"; $1"; }
+run() {
+  local command=$1
+  docker compose exec -T mysql sh -c "export MYSQL_PWD=\"\$MYSQL_ROOT_PASSWORD\"; $command"
+}
 
 case "${1:-}" in
   save)
