@@ -5,7 +5,7 @@ Self-hosted syslog server and web viewer: `rsyslog` + MySQL + PHP.
 > **Draft: no images are published yet.** See "Before publishing" at the end.
 
 ## Images
-- **syslog-server** (Alpine 3.25): `rsyslog` on 514/udp and 514/tcp, TLS on 1514/tcp through `stunnel`
+- **syslog-server** (Alpine 3.25): `rsyslog` on 514/udp and 514/tcp, TLS on 1514/tcp
 - **web** (PHP 8.4, Apache): web viewer on port 80
 
 They work together with MySQL and are meant to be run with the project's `docker-compose.yml`.

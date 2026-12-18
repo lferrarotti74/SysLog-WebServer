@@ -10,7 +10,7 @@ components, each under its own license:
 | Apache HTTP Server | Apache-2.0 |
 | Alpine Linux packages | various |
 | rsyslog | GPL-3.0-or-later, LGPL-3.0-or-later, Apache-2.0 |
-| stunnel | GPL-2.0-or-later |
+| GnuTLS (used by `rsyslog-gnutls`) | LGPL-2.1-or-later |
 | MariaDB Connector/C | LGPL-2.1-or-later |
 | OpenSSL | Apache-2.0 |
 | Supervisor | BSD-derived |

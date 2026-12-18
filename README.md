@@ -41,7 +41,7 @@ Requires Docker with Compose v2.
 |-----------------|------------------------|---------------------------|--------------------------------|
 | `certs`         | `alpine:3.25`          | none                      | Creates and renews certificates, then exits |
 | `mysql`         | `mysql:26.10`          | none                      | Storage                        |
-| `syslog-server` | Alpine 3.25 (built)    | 514/udp, 514/tcp, 1514/tcp | `rsyslog` and `stunnel`       |
+| `syslog-server` | Alpine 3.25 (built)    | 514/udp, 514/tcp, 1514/tcp | `rsyslog`, including TLS      |
 | `web-frontend`  | PHP 8.4 Apache (built) | 8080                      | Web viewer                     |
 
 ## Project structure

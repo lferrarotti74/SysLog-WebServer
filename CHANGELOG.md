@@ -19,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Duplicates now include the device time, so repeated events are no longer deleted
 
 ### Fixed
+- Messages received over TLS were all recorded as coming from `localhost`: `rsyslog` now handles
+  port 1514 itself, and `stunnel` is gone
 - Viewer accounts got an endless redirect instead of the dashboard
 - Upload page showed "No direct script access allowed"
 - Large imports ran out of memory in development

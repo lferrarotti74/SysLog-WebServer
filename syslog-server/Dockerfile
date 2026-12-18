@@ -8,7 +8,7 @@ ENV TZ=${TZ}
 RUN apk --no-cache update && apk --no-cache upgrade && apk --update --no-cache add \
     rsyslog \
     rsyslog-mysql \
-    stunnel \
+    rsyslog-gnutls \
     tzdata \
     supervisor \
     mariadb-client \
@@ -20,12 +20,9 @@ RUN apk --no-cache update && apk --no-cache upgrade && apk --update --no-cache a
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
     && echo $TZ > /etc/timezone
 
-# Create directories for stunnel and rsyslog with proper permissions
-RUN mkdir -p /etc/stunnel /var/run/stunnel /var/log/stunnel /var/log/rsyslog /var/log/supervisor && \
-    chmod 755 /var/run/stunnel /var/log/stunnel /var/log/rsyslog /var/log/supervisor
-
-# Configure stunnel
-COPY scripts/stunnel.conf /etc/stunnel/stunnel.conf
+# Create directories for rsyslog and supervisor with proper permissions
+RUN mkdir -p /var/log/rsyslog /var/log/supervisor && \
+    chmod 755 /var/log/rsyslog /var/log/supervisor
 
 # Configure rsyslog
 COPY scripts/rsyslog.conf /etc/rsyslog.conf

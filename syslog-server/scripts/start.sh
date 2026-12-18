@@ -31,12 +31,8 @@ chmod 755 /syslog-public
 chmod 644 /syslog-public/*.pem
 
 # Create necessary directories
-mkdir -p /var/run/stunnel /var/log/stunnel /var/log/rsyslog
-
-# Ensure stunnel directories are writable
-chmod 755 /var/run/stunnel /var/log/stunnel /var/log/rsyslog
-touch /var/log/stunnel/stunnel.log
-chmod 644 /var/log/stunnel/stunnel.log
+mkdir -p /var/log/rsyslog
+chmod 755 /var/log/rsyslog
 
 # Wait for MySQL to be ready
 echo "Waiting for MySQL to be ready..."
@@ -96,6 +92,11 @@ fi
 sed -i "s/DB_NAME/${MYSQL_DATABASE}/g" /etc/rsyslog.conf
 sed -i "s/DB_USER/${MYSQL_USER}/g" /etc/rsyslog.conf
 sed -i "s/DB_PASSWORD/${MYSQL_PASSWORD}/g" /etc/rsyslog.conf
+
+# rsyslog needs a CA file: with your own certificate and no ca.pem, the certificate itself will do
+TLS_CA_FILE=/syslog-tls/ca.pem
+[ -s "$TLS_CA_FILE" ] || TLS_CA_FILE=/syslog-tls/server.pem
+sed -i "s|TLS_CA_FILE|$TLS_CA_FILE|g" /etc/rsyslog.conf
 
 # Add a brief pause to ensure everything is ready
 echo "Database verification complete. Pausing briefly before starting services..."
