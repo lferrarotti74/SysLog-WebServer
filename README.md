@@ -57,6 +57,8 @@ Requires Docker with Compose v2.
 ./dev-setup.sh start
 ```
 or open the folder in VS Code and choose **Reopen in Container**. The web code is mounted live.
+The development override lets you keep `admin` / `admin123`; production forces a new password.
+
 `debug_helper.php` (ignored by git) adds error reporting and a debug panel. `config.php` loads it
 when present, and the production image removes it. `./dev-setup.sh debug-helper` creates it.
 

@@ -15,6 +15,11 @@ class Auth {
     /** Password of the admin account created by mysql-schema.sql */
     const DEFAULT_PASSWORD = 'admin123';
 
+    /** Development only: docker-compose.dev.yml allows keeping the default password */
+    public static function defaultPasswordAllowed() {
+        return getenv('ALLOW_DEFAULT_PASSWORD') === '1';
+    }
+
     /**
      * @var UserModel User model for database operations
      */
@@ -177,7 +182,7 @@ class Auth {
                 $_SESSION[$this->sessionName] = $sessionId;
                 $_SESSION['user_data'] = $user;
                 // Signing in with the published default password forces a change
-                $_SESSION['must_change_password'] = ($password === self::DEFAULT_PASSWORD);
+                $_SESSION['must_change_password'] = ($password === self::DEFAULT_PASSWORD && !self::defaultPasswordAllowed());
                 return true;
             }
         }
