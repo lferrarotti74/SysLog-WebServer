@@ -1,5 +1,5 @@
 services:
-  # One-shot: creates/renews the database TLS certificates, then exits
+  # One-shot: creates/renews the TLS certificates, then exits
   certs:
     image: alpine:3.25
     command: ["sh", "/generate.sh"]
@@ -8,6 +8,11 @@ services:
       - db-ca:/pki/ca
       - db-tls:/pki/server
       - db-trust:/pki/trust
+      - syslog-ca:/pki/syslog-ca
+      - syslog-tls:/pki/syslog
+    environment:
+      # Names/IPs your devices use to reach this server, comma separated
+      - SYSLOG_TLS_NAMES=${SYSLOG_TLS_NAMES:-}
 
   syslog-server:
     build:
@@ -25,7 +30,10 @@ services:
       - syslog-config:/etc/rsyslog.d
       - ./syslog-server/scripts/wait-for-mysql.sh:/wait-for-mysql.sh
       - db-trust:/db-trust:ro
+      - syslog-tls:/syslog-tls:ro
     depends_on:
+      certs:
+        condition: service_completed_successfully
       mysql:
         condition: service_healthy
     restart: unless-stopped
@@ -117,3 +125,5 @@ volumes:
   db-ca:
   db-tls:
   db-trust:
+  syslog-ca:
+  syslog-tls:

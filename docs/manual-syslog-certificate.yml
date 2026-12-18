@@ -1,0 +1,7 @@
+# Use your own certificate for syslog over TLS (port 1514), from ./certs/manual/syslog
+# (server.pem with any intermediates, and server.key):
+#   docker compose -f docker-compose.yml -f docs/manual-syslog-certificate.yml up -d
+services:
+  syslog-server:
+    volumes:
+      - ./certs/manual/syslog:/syslog-tls:ro

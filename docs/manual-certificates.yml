@@ -1,8 +1,6 @@
-# Use your own certificates from ./certs/manual instead of the generated ones:
+# Use your own database certificates from ./certs/manual instead of the generated ones:
 #   docker compose -f docker-compose.yml -f docs/manual-certificates.yml up -d
 services:
-  certs:
-    command: ["true"]
   mysql:
     volumes:
       - ./certs/manual/server:/db-tls:ro

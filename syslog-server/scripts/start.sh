@@ -11,6 +11,12 @@ echo "Starting syslog server..."
 cp /db-trust/ca.pem /usr/local/share/ca-certificates/syslog-db-ca.crt
 update-ca-certificates >/dev/null 2>&1
 
+# Port 1514 certificate, created by the "certs" service (or mounted by you)
+if [ ! -s /syslog-tls/server.pem ] || [ ! -s /syslog-tls/server.key ]; then
+  echo "Error: /syslog-tls/server.pem and server.key are required"
+  exit 1
+fi
+
 # Create necessary directories
 mkdir -p /var/run/stunnel /var/log/stunnel /var/log/rsyslog
 

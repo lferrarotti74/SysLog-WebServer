@@ -7,7 +7,7 @@ MySQL data cannot be downgraded, so back it up before changing the MySQL tag.
 Innovation releases have short support; MySQL 9.7 is the long-term support line, but data that
 has been opened by 26.10 cannot go back to it.
 
-## TLS: automatic (default)
+## Database TLS: automatic (default)
 Nothing to do. On every `docker compose up` the `certs` service checks the certificates and
 creates or renews them when missing or within 30 days of expiry.
 
@@ -22,7 +22,7 @@ To start over: `docker compose down`, remove the `db-ca`, `db-tls` and `db-trust
 
 `rsyslog` connects with TLS. The web app connects over the internal Docker network without it.
 
-## TLS: manual (your own certificates)
+## Database TLS: manual (your own certificates)
 The server certificate must name `mysql` and `syslog-mysql`.
 
 ```bash
@@ -41,6 +41,32 @@ cd ../..
 docker compose -f docker-compose.yml -f docs/manual-certificates.yml up -d
 ```
 Keep `ca.key` somewhere safe. Renewal is up to you.
+
+## Syslog over TLS (port 1514)
+The `certs` service creates a CA and server certificate unique to each installation. They are kept
+in the `syslog-ca` (CA key) and `syslog-tls` volumes, so restarts and image updates reuse them.
+No key is stored in the image.
+
+1. Put the names or IPs your devices use in `.env`, then `docker compose up -d`:
+   `SYSLOG_TLS_NAMES=logs.example.lan,192.0.2.10`
+2. Export the public CA certificate and install it on your devices:
+   `docker compose cp syslog-server:/syslog-tls/ca.pem ./syslog-ca.pem`
+3. Check it (use one of your names):
+   `openssl s_client -connect logs.example.lan:1514 -CAfile syslog-ca.pem -verify_return_error </dev/null`
+
+The server certificate lasts 825 days and is renewed from the same CA within 30 days of expiry,
+so devices need no change. This happens only on `docker compose up`, followed by
+`docker compose restart syslog-server`; on a long-running server do both now and then.
+The CA lasts 10 years.
+
+**New keys on purpose** (every device then needs the new CA certificate):
+```bash
+docker compose run --rm certs sh -c 'rm -f /pki/syslog-ca/* /pki/syslog/*; sh /generate.sh'
+docker compose restart syslog-server
+```
+
+**Your own certificate:** put `server.pem` and `server.key` in `certs/manual/syslog/`, then
+`docker compose -f docker-compose.yml -f docs/manual-syslog-certificate.yml up -d`.
 
 ## New installation
 Create `.env` (see README), then `docker compose up -d --build`. The first login is the `admin`
