@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/DatabaseException.php';
 /**
  * Database Connection Class
  *
@@ -257,7 +258,7 @@ class Database {
 
             if (!$success) {
                 $this->logQueryExecution($query, $params, $startTime, $stmt->error);
-                throw new RuntimeException('Query execution failed: ' . $stmt->error);
+                throw new DatabaseException('Query execution failed: ' . $stmt->error);
             }
 
             $this->logQueryExecution($query, $params, $startTime);

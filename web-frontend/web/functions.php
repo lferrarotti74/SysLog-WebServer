@@ -11,10 +11,9 @@ const DELETE_OLDER_SQL = "DELETE FROM SystemEvents WHERE ReceivedAt < ?";
 
 // CSRF validation function
 function validateCSRF() {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
-            die('CSRF token validation failed. Please refresh the page and try again.');
-        }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST'
+        && (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token'])) {
+        die('CSRF token validation failed. Please refresh the page and try again.');
     }
 }
 

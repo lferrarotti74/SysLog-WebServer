@@ -17,9 +17,9 @@ case "${1:-}" in
     mv "$FILE.tmp" "$FILE"
     echo "Saved $FILE ($(du -h "$FILE" | cut -f1))" ;;
   load)
-    [ -f "$FILE" ] || { echo "No dataset at $FILE"; exit 1; }
+    [[ -f "$FILE" ]] || { echo "No dataset at $FILE"; exit 1; }
     read -rp "This REPLACES all log entries in this database with $FILE. Type yes: " answer
-    [ "$answer" = yes ] || exit 1
+    [[ "$answer" = yes ]] || exit 1
     { echo 'TRUNCATE TABLE SystemEvents;'; gunzip -c "$FILE"; } | run 'mysql -uroot "$MYSQL_DATABASE"'
     run 'mysql -uroot "$MYSQL_DATABASE" -e "SELECT COUNT(*) AS entries FROM SystemEvents"' ;;
   *) echo "Usage: $0 save|load [name]"; exit 1 ;;

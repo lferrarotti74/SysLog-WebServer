@@ -30,7 +30,7 @@ dc() { docker compose -p "$PROJECT" -f docker-compose.yml -f "$TMP/override.yml"
 
 cleanup() {
   status=$?
-  [ "$status" -eq 0 ] || dc logs --tail 40 || true
+  [[ "$status" -eq 0 ]] || dc logs --tail 40 || true
   dc down -v --rmi local >/dev/null 2>&1 || true
   rm -rf "$TMP"
 }
@@ -58,7 +58,7 @@ for _ in $(seq 15); do
   sleep 2
   rows=$(dc exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -N -uroot syslog -e \
   "SELECT TRIM(Message), FromHost FROM SystemEvents WHERE Message LIKE \"%SMOKE-%\""')
-  [ "$(grep -c SMOKE- <<<"$rows")" -lt 4 ] || break
+  [[ "$(grep -c SMOKE- <<<"$rows")" -lt 4 ]] || break
 done
 for kind in tcp udp tls longtag; do
   line=$(grep "SMOKE-$kind" <<<"$rows") || fail "message over $kind was not stored. Stored: ${rows:-nothing}"

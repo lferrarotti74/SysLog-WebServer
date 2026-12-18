@@ -3,7 +3,8 @@
 
 FROM php:8.4-apache
 
-# Install PHP extensions and development tools
+# Install PHP extensions and development tools.
+# Xdebug is optional: a failed install does not stop the build.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
@@ -18,12 +19,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && a2enmod rewrite headers \
     && echo "display_errors = On" >> /usr/local/etc/php/conf.d/dev.ini \
     && echo "error_reporting = E_ALL" >> /usr/local/etc/php/conf.d/dev.ini \
-    && echo "log_errors = On" >> /usr/local/etc/php/conf.d/dev.ini
-
-# Optional: Install Xdebug for debugging (commented out due to compatibility issues with PHP 8.4)
-# We'll make this step optional to prevent build failures
-RUN set -e; \
-    if pecl install xdebug-3.3.0; then \
+    && echo "log_errors = On" >> /usr/local/etc/php/conf.d/dev.ini \
+    && if pecl install xdebug-3.3.0; then \
         docker-php-ext-enable xdebug; \
         echo "xdebug.mode=debug,develop,coverage" >> /usr/local/etc/php/conf.d/xdebug.ini; \
         echo "xdebug.client_host=host.docker.internal" >> /usr/local/etc/php/conf.d/xdebug.ini; \
