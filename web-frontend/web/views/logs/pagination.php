@@ -35,7 +35,7 @@ sort($numbers);
     <div class="d-flex flex-wrap align-items-center">
     <div class="my-1 mr-3">
         Auto refresh:
-        <select class="form-control form-control-sm d-inline-block w-auto auto-refresh-interval">
+        <select class="form-control form-control-sm d-inline-block w-auto auto-refresh-interval" aria-label="Auto refresh interval">
             <option value="10">10 s</option>
             <option value="30" selected>30 s</option>
             <option value="60">60 s</option>

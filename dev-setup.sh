@@ -58,7 +58,8 @@ enable_compose_bake() {
 
 # Function to rebuild only when needed
 rebuild_if_needed() {
-    if [ "$1" = "--force" ] || [ ! -f ".dev-built" ]; then
+    local option=$1
+    if [[ "$option" = "--force" ]] || [[ ! -f ".dev-built" ]]; then
         echo -e "${YELLOW}🔨 Rebuilding containers...${NC}"
         
         # Try to use bake if available
@@ -77,10 +78,11 @@ rebuild_if_needed() {
 
 # Function to show logs
 show_logs() {
-    if [ -z "$1" ]; then
+    local service=$1
+    if [[ -z "$service" ]]; then
         docker-compose logs -f
     else
-        docker-compose logs -f "$1"
+        docker-compose logs -f "$service"
     fi
 }
 
@@ -114,7 +116,7 @@ case "$1" in
         docker-compose ps
         ;;
     "bake")
-        if [ "$2" = "off" ]; then
+        if [[ "$2" = "off" ]]; then
             echo -e "${YELLOW}🔄 Disabling Docker Compose bake feature...${NC}"
             export COMPOSE_BAKE=false
         else

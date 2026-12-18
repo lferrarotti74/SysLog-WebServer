@@ -101,33 +101,33 @@
                 <div class="card-body">
                     <form action="/?action=create_user" method="post">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
-                        
+
                         <div class="form-group">
                             <label for="username">Username *</label>
                             <input type="text" class="form-control" id="username" name="username" required>
                         </div>
-                        
+
                         <div class="form-group">
                             <label for="email">Email (optional)</label>
                             <input type="email" class="form-control" id="email" name="email">
                             <small class="form-text text-muted">If left empty, a unique email will be auto-generated.</small>
                         </div>
-                        
+
                         <div class="form-group">
                             <label for="password">Password *</label>
                             <input type="password" class="form-control" id="password" name="password" required>
                         </div>
-                        
+
                         <div class="form-group">
                             <label for="confirm_password">Confirm Password *</label>
                             <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
                         </div>
-                        
+
                         <div class="form-group">
                             <label for="full_name">Full Name</label>
                             <input type="text" class="form-control" id="full_name" name="full_name">
                         </div>
-                        
+
                         <div class="form-group">
                             <label for="role">Role</label>
                             <select class="form-control" id="role" name="role">
@@ -135,7 +135,7 @@
                                 <option value="admin">Admin</option>
                             </select>
                         </div>
-                        
+
                         <div class="d-flex justify-content-between">
                             <a href="/?action=manage_users" class="btn btn-secondary">
                                 <i class="fas fa-times"></i> Cancel

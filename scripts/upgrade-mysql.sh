@@ -17,19 +17,20 @@ current=$(docker run --rm -v "$VOLUME":/d:ro alpine:3.25 sh -c \
   'grep -o "\"version\":\"[0-9]*\.[0-9]*" /d/mysql_upgrade_history 2>/dev/null | tail -1 | cut -d\" -f4')
 current=${current:-8.0}
 echo "Data volume $VOLUME is at MySQL $current"
-[ "$current" = 26.10 ] && { echo "Nothing to do"; exit 0; }
+[[ "$current" = 26.10 ]] && { echo "Nothing to do"; exit 0; }
 
 trap 'docker rm -f $TMP >/dev/null 2>&1 || true' EXIT
 sql() { docker exec -i $TMP sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N'; }
 start() {
-  echo "== starting MySQL $1"
-  docker run -d --name $TMP -e MYSQL_ROOT_PASSWORD -v "$VOLUME":/var/lib/mysql mysql:"$1" >/dev/null
+  local version=$1
+  echo "== starting MySQL $version"
+  docker run -d --name $TMP -e MYSQL_ROOT_PASSWORD -v "$VOLUME":/var/lib/mysql mysql:"$version" >/dev/null
   for _ in $(seq 180); do
     [ "$(docker inspect -f '{{.State.Running}}' $TMP)" = true ] || { docker logs --tail 30 $TMP; exit 1; }
     echo 'select 1' | sql >/dev/null 2>&1 && return 0
     sleep 2
   done
-  docker logs --tail 30 $TMP; echo "MySQL $1 did not become ready"; exit 1
+  docker logs --tail 30 $TMP; echo "MySQL $version did not become ready"; exit 1
 }
 stop() { echo 'set global innodb_fast_shutdown=0' | sql; docker stop -t 300 $TMP >/dev/null; docker rm $TMP >/dev/null; }
 
@@ -39,7 +40,7 @@ docker compose stop syslog-server mysql
 echo "== copying the volume to ${VOLUME}-backup-$STAMP"
 docker run --rm -v "$VOLUME":/from:ro -v "${VOLUME}-backup-$STAMP":/to alpine:3.25 cp -a /from/. /to/
 
-if [ "$current" = 8.0 ]; then
+if [[ "$current" = 8.0 ]]; then
   start 8.0
   mkdir -p "$BACKUP" && chmod 700 "$BACKUP"
   docker exec $TMP sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --all-databases --single-transaction --routines --triggers --events' | gzip > "$BACKUP/all.sql.gz"
@@ -57,7 +58,10 @@ SQL
 fi
 
 for version in 8.4 9.7 26.10; do
-  case "$current:$version" in 9.7:8.4|9.7:9.7|8.4:8.4) continue ;; esac
+  case "$current:$version" in
+    9.7:8.4|9.7:9.7|8.4:8.4) continue ;;
+    *) ;;
+  esac
   start "$version"; stop
 done
 

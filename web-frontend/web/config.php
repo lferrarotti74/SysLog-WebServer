@@ -1,8 +1,8 @@
 <?php
 /**
  * Database Configuration
- * 
- * This file should be excluded from version control and 
+ *
+ * This file should be excluded from version control and
  * have restricted file permissions (chmod 600)
  */
 
@@ -50,11 +50,11 @@ $loggingConfig = [
 $config = [
     'database' => [
         'host' => $_ENV['DB_HOST'] ?? 'mysql',
-        'user' => $_ENV['DB_USER'] ?? 'sysloguser', 
+        'user' => $_ENV['DB_USER'] ?? 'sysloguser',
         'password' => $_ENV['DB_PASSWORD'] ?? 'syslogpassword',
         'database' => $_ENV['DB_NAME'] ?? 'syslog'
     ],
-    
+
     // Session security configuration
     'session' => [
         'session_timeout' => 3600,         // 1 hour in seconds
@@ -66,14 +66,14 @@ $config = [
         'session_cookie_httponly' => true, // Prevent JavaScript access to session cookie
         'session_cookie_samesite' => 'Lax' // Cookie SameSite policy (Lax, Strict, None)
     ],
-    
+
     // Optional: Other configuration settings
     'upload' => [
         'max_size' => 50 * 1024 * 1024, // 50MB (keep in step with the PHP limits in the Dockerfiles)
         'allowed_extensions' => ['txt', 'log'],
         'rate_limit_seconds' => 60
     ],
-    
+
     'pagination' => [
         'default_per_page' => 50,
         'options' => [25, 50, 75, 100]
@@ -81,4 +81,3 @@ $config = [
 ];
 
 return $config;
-?>

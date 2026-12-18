@@ -4,16 +4,13 @@ ARG TZ=UTC
 ENV TZ=${TZ}
 
 # Install required PHP extensions
-RUN docker-php-ext-install mysqli pdo pdo_mysql
-
-# Configure PHP error logging
-RUN echo "log_errors = On" >> /usr/local/etc/php/php.ini \
+# and configure PHP error logging, with its log file
+RUN docker-php-ext-install mysqli pdo pdo_mysql \
+    && echo "log_errors = On" >> /usr/local/etc/php/php.ini \
     && echo "error_log = /var/log/php_errors.log" >> /usr/local/etc/php/php.ini \
     && echo "display_errors = Off" >> /usr/local/etc/php/php.ini \
-    && echo "error_reporting = E_ALL" >> /usr/local/etc/php/php.ini
-
-# Create the log file and set proper permissions
-RUN touch /var/log/php_errors.log \
+    && echo "error_reporting = E_ALL" >> /usr/local/etc/php/php.ini \
+    && touch /var/log/php_errors.log \
     && chown www-data:www-data /var/log/php_errors.log \
     && chmod 644 /var/log/php_errors.log
 
@@ -27,16 +24,11 @@ COPY web/views /var/www/html/views/
 COPY web/logs /var/www/html/logs/
 COPY web/*.php /var/www/html/
 
-# Remove debug_helper.php if it was copied
-RUN rm -f /var/www/html/debug_helper.php
-
-# Make config files readable only by owner
-# Make sure directory is not world-readable
-RUN cd /var/www/html/ \
+# Remove debug_helper.php if it was copied, make config files readable only by owner
+RUN rm -f debug_helper.php \
     && chmod 600 config.php functions.php \
     && chmod 644 models/*.php \
     && chmod 755 . models \
-    && cd \
     && chown -R www-data:www-data /var/www/html/*
 
 # Add health check

@@ -46,7 +46,7 @@ chmod 644 "$TMP/ca.pem"
 docker run --rm --network "${PROJECT}_syslog-network" --name "$SENDER" \
   -v "$TMP/ca.pem:/ca.pem:ro" alpine:3.25 sh -c '
   apk add -q openssl
-  msg() { echo "<14>$(date "+%b %e %T") probehost smoke: SMOKE-$1"; }
+  msg() { kind=$1; echo "<14>$(date "+%b %e %T") probehost smoke: SMOKE-$kind"; }
   (msg tcp; sleep 1) | timeout 5 nc syslog-server 514 || true
   echo "<14>$(date "+%b %e %T") probehost smoke-application-with-a-tag-much-longer-than-sixty-characters-in-total: SMOKE-longtag" \
     | timeout 5 nc syslog-server 514 || true
@@ -69,8 +69,8 @@ done
 # --- web interface ---
 jar="$TMP/jar"
 web() { curl -s -c "$jar" -b "$jar" "$@"; }
-token() { web "$WEB$1" | sed -n 's/.*name="csrf_token" value="\([^"]*\)".*/\1/p' | head -1; }
-where() { web -o /dev/null -w '%{http_code} %{redirect_url}' "$WEB$1"; }
+token() { local path=$1; web "$WEB$path" | sed -n 's/.*name="csrf_token" value="\([^"]*\)".*/\1/p' | head -1; }
+where() { local path=$1; web -o /dev/null -w '%{http_code} %{redirect_url}' "$WEB$path"; }
 
 web -o /dev/null -d "csrf_token=$(token /login.php)" -d login=admin -d password=admin123 "$WEB/login.php"
 [[ $(where /) == *action=change_password ]] || fail "default password was not forced to change"

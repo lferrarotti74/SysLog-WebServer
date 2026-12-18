@@ -15,13 +15,13 @@ $csrfToken = $_SESSION['csrf_token'] ?? '';
         <div class="col-md-12">
             <h1>Upload Log File</h1>
             <p class="lead">Upload a syslog file to import log entries into the database.</p>
-            
+
             <?php if (isset($data['message'])): ?>
                 <div class="alert <?php echo $data['success'] ? 'alert-success' : 'alert-danger'; ?>">
                     <?php echo htmlspecialchars($data['message']); ?>
                 </div>
             <?php endif; ?>
-            
+
             <div class="card">
                 <div class="card-header">
                     <h5 class="card-title">Upload Form</h5>
@@ -30,7 +30,7 @@ $csrfToken = $_SESSION['csrf_token'] ?? '';
                     <form action="index.php?action=upload" method="post" enctype="multipart/form-data">
                         <!-- CSRF Protection -->
                         <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken); ?>">
-                        
+
                         <div class="form-group mb-3">
                             <label for="logfile">Select Log File:</label>
                             <input type="file" class="form-control" id="logfile" name="logfile" required>
@@ -39,7 +39,7 @@ $csrfToken = $_SESSION['csrf_token'] ?? '';
                                 Maximum file size: <?php echo isset($data['max_size']) ? ($data['max_size'] / 1024 / 1024) . 'MB' : '10MB'; ?>
                             </small>
                         </div>
-                        
+
                         <div class="form-check mb-3">
                             <input type="checkbox" class="form-check-input" id="use_facility_severity_format" name="use_facility_severity_format" value="1">
                             <label class="form-check-label" for="use_facility_severity_format">
@@ -49,7 +49,7 @@ $csrfToken = $_SESSION['csrf_token'] ?? '';
                                 Enable this option if your log files use the format: "timestamp facility.severity program: message"
                             </small>
                         </div>
-                        
+
                         <div class="form-check mb-3">
                             <input type="checkbox" class="form-check-input" id="keep_original_times" name="keep_original_times" value="1">
                             <label class="form-check-label" for="keep_original_times">
@@ -59,13 +59,13 @@ $csrfToken = $_SESSION['csrf_token'] ?? '';
                                 Sets "Received At" from the file instead of the import time. Files without it use the time written in each line.
                             </small>
                         </div>
-                        
+
                         <button type="submit" class="btn btn-primary">Upload</button>
                         <a href="index.php" class="btn btn-secondary">Back to Logs</a>
                     </form>
                 </div>
             </div>
-            
+
             <div class="card mt-4">
                 <div class="card-header">
                     <h5 class="card-title">Supported Log Formats</h5>

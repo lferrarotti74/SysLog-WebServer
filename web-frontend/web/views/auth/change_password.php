@@ -50,39 +50,39 @@
 <body>
     <div class="password-container">
         <h1>Change Password</h1>
-        
+
         <?php if (!empty($_SESSION['must_change_password'])): ?>
             <div class="message error">You are using the default password. Set your own to continue.</div>
         <?php endif; ?>
-        
+
         <?php if ($error): ?>
             <div class="message error"><?php echo htmlspecialchars($error); ?></div>
         <?php endif; ?>
-        
+
         <?php if ($success): ?>
             <div class="message"><?php echo htmlspecialchars($success); ?></div>
         <?php endif; ?>
-        
+
         <form method="POST" action="/?action=change_password" class="password-form">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '') ?>">
             <div>
                 <label for="current_password">Current Password:</label>
                 <input type="password" id="current_password" name="current_password" required>
             </div>
-            
+
             <div>
                 <label for="new_password">New Password:</label>
                 <input type="password" id="new_password" name="new_password" required>
             </div>
-            
+
             <div>
                 <label for="confirm_password">Confirm New Password:</label>
                 <input type="password" id="confirm_password" name="confirm_password" required>
             </div>
-            
+
             <button type="submit">Change Password</button>
         </form>
-        
+
         <?php if (!empty($_SESSION['must_change_password'])): ?>
             <a href="/logout.php" class="back-link">Logout</a>
         <?php else: ?>

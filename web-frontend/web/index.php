@@ -2,6 +2,8 @@
 // Start output buffering
 ob_start();
 define('APP_BASE_PATH', __DIR__);
+const LAYOUT = 'views/layouts/main.php';
+const USER_CONTROLLER = 'controllers/UserController.php';
 
 // Initialize logger
 require_once 'models/Logger.php';
@@ -22,15 +24,15 @@ SessionManager::start();
 if (defined('DEBUG_MODE') && DEBUG_MODE) {
     // Display system information in debug mode
     $logger->debug('Debug mode is enabled');
-    
+
     // Display PHP configuration
     $logger->debug('PHP Version: ' . phpversion());
     $logger->debug('PHP Memory Limit: ' . ini_get('memory_limit'));
     $logger->debug('PHP Max Execution Time: ' . ini_get('max_execution_time') . ' seconds');
-    
+
     // Display environment variables
     $logger->debug('Environment Variables: ' . print_r($_ENV, true));
-    
+
     // Check file permissions
     $logDir = dirname(__FILE__) . '/logs';
     $logger->debug('Log directory permissions: ' . substr(sprintf('%o', fileperms($logDir)), -4));
@@ -48,25 +50,25 @@ $logController = new LogController();
 // Debug mode check
 if (isset($_GET['debug']) && DEBUG_MODE) {
     echo "<h2>System Debug Information</h2>";
-    
+
     // PHP Info
     echo "<h3>PHP Configuration</h3>";
     echo "<details><summary>PHP Info</summary>";
     phpinfo();
     echo "</details>";
-    
+
     // Environment
     echo "<h3>Environment Variables</h3>";
     echo "<pre>" . print_r($_ENV, true) . "</pre>";
-    
+
     // File permissions
     echo "<h3>File Permissions Check</h3>";
     $files = ['views/', 'controllers/', 'models/', 'assets/'];
     foreach ($files as $file) {
-        echo "$file: " . (is_readable($file) ? 'Readable' : 'NOT Readable') . 
+        echo "$file: " . (is_readable($file) ? 'Readable' : 'NOT Readable') .
              " | " . (is_writable($file) ? 'Writable' : 'NOT Writable') . "<br>";
     }
-    
+
     exit;
 }
 
@@ -93,7 +95,7 @@ if (!isset($_GET['action'])) {
     // For the main page, we need to check if user has either admin or viewer role
     // Use the improved requireRole method that accepts an array of roles
     $authController->requireRole(['admin', 'viewer']);
-    
+
     // If we get here, the user has the required role
 }
 
@@ -106,14 +108,14 @@ if (!isset($_SESSION['csrf_token'])) {
 if (isset($_GET['action']) && $_GET['action'] === 'change_password') {
     require_once 'controllers/PasswordController.php';
     $passwordController = new PasswordController();
-    
+
     // Check if form was submitted
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $passwordController->changePassword();
     } else {
         $passwordController->showChangePasswordForm();
     }
-    
+
     // The view is already included in the controller methods
     // No need to include it again here
     ob_end_flush();
@@ -124,16 +126,16 @@ if (isset($_GET['action']) && $_GET['action'] === 'change_password') {
 if (isset($_GET['action']) && $_GET['action'] === 'manage_users') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
-    
-    require_once 'controllers/UserController.php';
+
+    require_once USER_CONTROLLER;
     $userController = new UserController();
-    
+
     // Get user data
     $data = $userController->index();
-    
+
     // Extract users from data for the view
     $users = $data['users'];
-    
+
     // Clear session messages after retrieving them
     if (isset($_SESSION['user_message'])) {
         $message = $_SESSION['user_message'];
@@ -141,16 +143,16 @@ if (isset($_GET['action']) && $_GET['action'] === 'manage_users') {
     } else {
         $message = '';
     }
-    
+
     if (isset($_SESSION['user_error'])) {
         $error = $_SESSION['user_error'];
         unset($_SESSION['user_error']);
     } else {
         $error = '';
     }
-    
+
     $content = 'views/users/manage.php';
-    require_once 'views/layouts/main.php';
+    require_once LAYOUT;
     ob_end_flush();
     exit;
 }
@@ -159,13 +161,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'manage_users') {
 if (isset($_GET['action']) && $_GET['action'] === 'create_user') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
-    
-    require_once 'controllers/UserController.php';
+
+    require_once USER_CONTROLLER;
     $userController = new UserController();
-    
+
     // Process user creation
     $userController->createUser();
-    
+
     // Redirect back to user management page is handled in the controller
     exit;
 }
@@ -174,13 +176,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'create_user') {
 if (isset($_GET['action']) && $_GET['action'] === 'delete_user') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
-    
-    require_once 'controllers/UserController.php';
+
+    require_once USER_CONTROLLER;
     $userController = new UserController();
-    
+
     // Process user deletion
     $userController->deleteUser();
-    
+
     // Redirect back to user management page is handled in the controller
     exit;
 }
@@ -195,7 +197,7 @@ if (isset($_GET['action']) && in_array($_GET['action'], ['tls', 'tls_download'],
     }
     $tls = $tlsController->info();
     $content = 'views/tls/index.php';
-    require_once 'views/layouts/main.php';
+    require_once LAYOUT;
     ob_end_flush();
     exit;
 }
@@ -210,7 +212,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'export') {
 if (isset($_GET['action']) && $_GET['action'] === 'upload') {
     // Check if user has admin role for upload operations
     $authController->requireRole(['admin']);
-    
+
     // Check if form was submitted
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = $logController->handleUpload();
@@ -218,14 +220,14 @@ if (isset($_GET['action']) && $_GET['action'] === 'upload') {
         $data['success'] = $result['success'];
         $data['message'] = $result['message'];
         $content = 'views/logs/upload.php';
-        require_once 'views/layouts/main.php';
+        require_once LAYOUT;
         ob_end_flush();
         exit;
     } else {
         // Display upload form
         $data = $logController->upload();
         $content = 'views/logs/upload.php';
-        require_once 'views/layouts/main.php';
+        require_once LAYOUT;
         ob_end_flush();
         exit;
     }
@@ -262,8 +264,7 @@ $queryParams = $data['queryParams'] ?? '';
 $content = 'views/logs/index.php';
 
 // Include the layout
-require_once 'views/layouts/main.php';
+require_once LAYOUT;
 
 // At the end of index.php, flush the buffer
 ob_end_flush();
-?>

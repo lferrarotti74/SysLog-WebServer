@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Confirmation prompts for database cleanup
 
 ### Changed
+- SonarCloud clean-up: escaped debug output, integrity checks on CDN files, field labels, a darker
+  green for readable contrast, "secure" session cookie over HTTPS, and code style fixes
 - The default password must be replaced at sign-in, and is no longer shown on the login page
 - Removed leftover test scripts and a schema copy
 - The port 1514 certificate is no longer built into the image: each installation creates its own.

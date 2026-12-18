@@ -10,32 +10,37 @@ MONTH=2592000
 
 command -v openssl >/dev/null || apk add --no-cache -q openssl
 
-valid() { [ -f "$1" ] && openssl x509 -checkend "$MONTH" -noout -in "$1" >/dev/null; }
+valid() {
+  cert=$1
+  [ -f "$cert" ] && openssl x509 -checkend "$MONTH" -noout -in "$cert" >/dev/null
+}
 
 # make_ca <dir> <common name> <server cert to drop if the CA is new>
 make_ca() {
-  if ! valid "$1/ca.pem" || [ ! -f "$1/ca.key" ]; then
-    echo "certs: creating CA '$2'"
-    openssl req -x509 -newkey rsa:4096 -nodes -days 3650 -subj "/CN=$2" \
+  ca_dir=$1 ca_name=$2 old_server=$3
+  if ! valid "$ca_dir/ca.pem" || [ ! -f "$ca_dir/ca.key" ]; then
+    echo "certs: creating CA '$ca_name'"
+    openssl req -x509 -newkey rsa:4096 -nodes -days 3650 -subj "/CN=$ca_name" \
       -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" \
-      -keyout "$1/ca.key" -out "$1/ca.pem"
-    rm -f "$3"
+      -keyout "$ca_dir/ca.key" -out "$ca_dir/ca.pem"
+    rm -f "$old_server"
   fi
 }
 
 # make_server <CA dir> <output dir> <common name> <subjectAltName list>
 make_server() {
-  if valid "$2/server.pem" && [ -f "$2/server.key" ] \
-     && openssl verify -CAfile "$1/ca.pem" "$2/server.pem" >/dev/null 2>&1 \
-     && [ "$(cat "$2/names" 2>/dev/null)" = "$4" ]; then
+  issuer=$1 out=$2 cn=$3 san=$4
+  if valid "$out/server.pem" && [ -f "$out/server.key" ] \
+     && openssl verify -CAfile "$issuer/ca.pem" "$out/server.pem" >/dev/null 2>&1 \
+     && [ "$(cat "$out/names" 2>/dev/null)" = "$san" ]; then
     return 0
   fi
-  echo "certs: creating server certificate for $4"
-  printf 'subjectAltName=%s\nextendedKeyUsage=serverAuth\n' "$4" > /tmp/ext
-  openssl req -newkey rsa:2048 -nodes -subj "/CN=$3" -keyout "$2/server.key" -out /tmp/server.csr
-  openssl x509 -req -in /tmp/server.csr -CA "$1/ca.pem" -CAkey "$1/ca.key" -CAcreateserial \
-    -days 825 -extfile /tmp/ext -out "$2/server.pem"
-  printf '%s\n' "$4" > "$2/names"
+  echo "certs: creating server certificate for $san"
+  printf 'subjectAltName=%s\nextendedKeyUsage=serverAuth\n' "$san" > /tmp/ext
+  openssl req -newkey rsa:2048 -nodes -subj "/CN=$cn" -keyout "$out/server.key" -out /tmp/server.csr
+  openssl x509 -req -in /tmp/server.csr -CA "$issuer/ca.pem" -CAkey "$issuer/ca.key" -CAcreateserial \
+    -days 825 -extfile /tmp/ext -out "$out/server.pem"
+  printf '%s\n' "$san" > "$out/names"
 }
 
 # --- MySQL ---

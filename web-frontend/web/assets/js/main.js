@@ -3,7 +3,7 @@ function showLoading(button) {
     if (button) {
         button.disabled = true;
         const originalText = button.innerHTML;
-        button.setAttribute('data-original-text', originalText);
+        button.dataset.originalText = originalText;
         button.innerHTML = '<span style="display: inline-flex; align-items: center; gap: 5px;"><span class="spinner">⟳</span>Processing...</span>';
         
         const spinner = button.querySelector('.spinner');
@@ -45,8 +45,8 @@ function confirmCleanup() {
     if (isDestructive) {
         if (!confirm(message)) return false;
         if (!confirm('Last chance: Are you really sure you want to delete these log entries?')) return false;
-    } else {
-        if (!confirm(message)) return false;
+    } else if (!confirm(message)) {
+        return false;
     }
 
     const form = select.closest('form');
@@ -68,6 +68,7 @@ function toggleSort() {
         currentUrl.searchParams.set('page', '1');
         window.location.href = currentUrl.toString();
     } catch (error) {
+        console.warn('URL API failed, using the fallback', error);
         const params = new URLSearchParams(window.location.search);
         const currentSort = params.get('sort') || 'desc';
         const newSort = currentSort === 'desc' ? 'asc' : 'desc';
@@ -92,6 +93,7 @@ function changePerPage(newPerPage) {
         currentUrl.searchParams.set('page', '1');
         window.location.href = currentUrl.toString();
     } catch (error) {
+        console.warn('URL API failed, using the fallback', error);
         const params = new URLSearchParams(window.location.search);
         params.set('per_page', newPerPage);
         params.set('page', '1');
@@ -109,6 +111,7 @@ function resetSearch() {
         const newUrl = new URL(window.location.origin + window.location.pathname);
         window.location.href = newUrl.toString();
     } catch (error) {
+        console.warn('URL API failed, using the fallback', error);
         window.location.href = window.location.pathname;
     }
 }
@@ -244,7 +247,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Do not reload while someone is using a form field or has unsent changes
     function userIsBusy() {
-        if (document.activeElement && document.activeElement.matches('input, textarea, select')) return true;
+        if (document.activeElement?.matches('input, textarea, select')) return true;
         return Array.from(document.querySelectorAll('form input, form select')).some(function(field) {
             if (field.tagName === 'SELECT') {
                 const initial = Math.max(0, Array.from(field.options).findIndex(o => o.defaultSelected));
@@ -252,6 +255,13 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             return field.value !== field.defaultValue;
         });
+    }
+
+    function statusText() {
+        if (!onFirstPage) return 'page 1 only';
+        if (!running) return 'stopped';
+        if (timedOut) return 'timed out';
+        return userIsBusy() ? 'paused' : 'in ' + remaining + ' s';
     }
 
     function render() {
@@ -264,8 +274,7 @@ document.addEventListener('DOMContentLoaded', function() {
             b.classList.toggle('btn-danger', active);
             b.classList.toggle('btn-success', !active);
         });
-        const text = !onFirstPage ? 'page 1 only' : !running ? 'stopped' : timedOut ? 'timed out'
-            : userIsBusy() ? 'paused' : 'in ' + remaining + ' s';
+        const text = statusText();
         labels.forEach(l => l.textContent = text);
     }
 

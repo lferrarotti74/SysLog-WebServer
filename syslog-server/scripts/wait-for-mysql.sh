@@ -11,7 +11,7 @@ counter=0
 
 echo "Waiting for MySQL to be available..."
 
-while [ $counter -lt $max_retries ]; do
+while [[ $counter -lt $max_retries ]]; do
   echo "Attempt $counter/$max_retries: Trying primary hostname ($host)..."
   
   if mariadb -h "$host" -u "$user" -p"$password" --connect-timeout=5 -e "SELECT 1;" >/dev/null 2>&1; then
@@ -32,5 +32,5 @@ while [ $counter -lt $max_retries ]; do
   sleep 5
 done
 
-echo "Error: MySQL not available after $max_retries attempts, giving up"
+echo "Error: MySQL not available after $max_retries attempts, giving up" >&2
 exit 1
