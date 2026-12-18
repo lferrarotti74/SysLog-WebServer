@@ -1,0 +1,33 @@
+# docker-compose.dev.yml - Development override
+# Place this file in your SysLog-WebServer root directory alongside docker-compose.yml
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+
+services:
+  web-frontend:
+    volumes:
+      # Mount the entire web directory for hot reloading
+      - ./web-frontend/web:/var/www/html:cached
+      # Keep existing volumes
+      - /etc/localtime:/etc/localtime:ro
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    environment:
+      # Enable PHP development settings
+      - PHP_DISPLAY_ERRORS=1
+      - PHP_ERROR_REPORTING=E_ALL
+      - DB_HOST=mysql
+      - TZ=${TZ:-UTC}
+      - DB_USER=${MYSQL_USER}
+      - DB_PASSWORD=${MYSQL_PASSWORD}
+      - DB_NAME=${MYSQL_DATABASE}
+    # Override image for development with additional tools
+    build:
+      context: ./web-frontend
+      dockerfile: Dockerfile.dev
+
+  syslog-server:
+    volumes:
+      # Mount configuration files for quick changes
+      - ./syslog-server/scripts:/app/scripts:cached
+      - syslog-data:/var/log/rsyslog
+      - syslog-config:/etc/rsyslog.d
+      - ./syslog-server/scripts/wait-for-mysql.sh:/wait-for-mysql.sh

@@ -1,0 +1,18 @@
+-- MySQL Schema for syslog database
+CREATE DATABASE IF NOT EXISTS syslog;
+USE syslog;
+
+CREATE TABLE IF NOT EXISTS SystemEvents (
+    ID int unsigned not null auto_increment primary key,
+    ReceivedAt datetime NULL,
+    DeviceReportedTime datetime NULL,
+    Facility smallint NULL,
+    Priority smallint NULL,
+    FromHost varchar(60) NULL,
+    Message text NULL,
+    SysLogTag varchar(60) NULL,
+    INDEX ReceivedAt (ReceivedAt),
+    INDEX FromHost (FromHost),
+    INDEX Priority (Priority),
+    INDEX Facility (Facility)
+);

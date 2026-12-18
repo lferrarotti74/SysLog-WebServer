@@ -1,0 +1,76 @@
+{
+    // .devcontainer/devcontainer.json
+    // Create this directory structure: SysLog-WebServer/.devcontainer/
+    "name": "SysLog WebServer Development",
+    "dockerComposeFile": [
+        "../docker-compose.yml",
+        "../docker-compose.dev.yml"
+    ],
+    "service": "web-frontend",
+    "workspaceFolder": "/var/www/html",
+    "shutdownAction": "stopCompose",
+    
+    // Features to install in the container
+    "features": {
+        "ghcr.io/devcontainers/features/common-utils:2": {
+            "installZsh": true,
+            "configureZshAsDefaultShell": true,
+            "installOhMyZsh": true
+        },
+        "ghcr.io/devcontainers/features/git:1": {},
+        "ghcr.io/devcontainers/features/github-cli:1": {}
+    },
+    
+    // VS Code customizations
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "bmewburn.vscode-intelephense-client",
+                "ms-vscode.vscode-json",
+                "bradlc.vscode-tailwindcss",
+                "esbenp.prettier-vscode",
+                "ms-azuretools.vscode-docker",
+                "xdebug.php-debug",
+                "formulahendry.auto-rename-tag",
+                "ms-vscode.live-server"
+            ],
+            "settings": {
+                "php.suggest.basic": false,
+                "php.validate.enable": true,
+                "intelephense.files.maxSize": 5000000,
+                "editor.formatOnSave": true,
+                "files.autoSave": "afterDelay",
+                "files.autoSaveDelay": 1000
+            }
+        }
+    },
+    
+    // Port forwarding
+    "forwardPorts": [8080, 3306, 514],
+    "portsAttributes": {
+        "8080": {
+            "label": "Web Frontend",
+            "onAutoForward": "openBrowser"
+        },
+        "3306": {
+            "label": "MySQL Database"
+        },
+        "514": {
+            "label": "Syslog Server"
+        }
+    },
+    
+    // Commands to run after container creation
+    "postCreateCommand": "echo 'Development environment ready! Web server running on port 8080'",
+    
+    // Mount additional volumes for better performance
+    "mounts": [
+        "source=${localWorkspaceFolder}/web-frontend/web,target=/var/www/html,type=bind,consistency=cached"
+    ],
+    
+    // Environment variables
+    "containerEnv": {
+        "PHP_DISPLAY_ERRORS": "1",
+        "PHP_ERROR_REPORTING": "E_ALL"
+    }
+}

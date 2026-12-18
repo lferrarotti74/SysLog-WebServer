@@ -1,0 +1,87 @@
+#!/bin/sh
+set -e
+
+USER=${MYSQL_USER:-sysloguser}
+PASSWORD=${MYSQL_PASSWORD:-syslogpassword}
+DATABASE=${MYSQL_DATABASE:-syslog}
+
+echo "Starting syslog server..."
+
+# Trust the CA that signed the MySQL certificate
+cp /db-trust/ca.pem /usr/local/share/ca-certificates/syslog-db-ca.crt
+update-ca-certificates >/dev/null 2>&1
+
+# Create necessary directories
+mkdir -p /var/run/stunnel /var/log/stunnel /var/log/rsyslog
+
+# Ensure stunnel directories are writable
+chmod 755 /var/run/stunnel /var/log/stunnel /var/log/rsyslog
+touch /var/log/stunnel/stunnel.log
+chmod 644 /var/log/stunnel/stunnel.log
+
+# Wait for MySQL to be ready
+echo "Waiting for MySQL to be ready..."
+MAX_RETRIES=120  # Increased from 60 to 120
+counter=0
+MYSQL_UP=false
+
+wait_for_mysql() {
+  local retries=0
+  local max_local_retries=3
+  
+  while [ $retries -lt $max_local_retries ]; do
+    if mariadb -h syslog-mysql -u ${MYSQL_USER:-sysloguser} -p${MYSQL_PASSWORD:-syslogpassword} --connect-timeout=5 -e "SELECT 1;" >/dev/null 2>&1; then
+      return 0
+    fi
+    retries=$((retries+1))
+    sleep 2
+  done
+  return 1
+}
+
+while [ $counter -lt $MAX_RETRIES ] && [ "$MYSQL_UP" = false ]; do
+  echo "Attempt $counter/$MAX_RETRIES: Checking MySQL connection..."
+  
+  if wait_for_mysql; then
+    echo "MySQL is ready!"
+    MYSQL_UP=true
+    break
+  fi
+  
+  counter=$((counter+1))
+  echo "MySQL not ready yet, waiting 5 seconds before retry..."
+  sleep 5
+done
+
+if [ "$MYSQL_UP" = false ]; then
+  echo "Error: MySQL not available after $MAX_RETRIES attempts, giving up"
+  exit 1
+fi
+
+# Verify database exists
+echo "Verifying database exists..."
+if ! mariadb -h syslog-mysql -u ${USER} -p${PASSWORD} -e "USE $DATABASE;" >/dev/null 2>&1; then
+  echo "Database $DATABASE does not exist. Creating..."
+  mariadb -h syslog-mysql -u ${USER} -p${PASSWORD} -e "CREATE DATABASE IF NOT EXISTS $DATABASE;"
+fi
+
+# Make sure the database schema is properly applied
+echo "Verifying database schema..."
+if ! mariadb -h syslog-mysql -u ${USER} -p${PASSWORD} syslog -e "DESCRIBE SystemEvents;" >/dev/null 2>&1; then
+  echo "Table not found, creating schema..."
+  mariadb -h syslog-mysql -u ${USER} -p${PASSWORD} syslog < /tmp/mysql-schema.sql
+fi
+
+# Replace placeholders in rsyslog.conf with environment variables
+
+sed -i "s/DB_NAME/${MYSQL_DATABASE}/g" /etc/rsyslog.conf
+sed -i "s/DB_USER/${MYSQL_USER}/g" /etc/rsyslog.conf
+sed -i "s/DB_PASSWORD/${MYSQL_PASSWORD}/g" /etc/rsyslog.conf
+
+# Add a brief pause to ensure everything is ready
+echo "Database verification complete. Pausing briefly before starting services..."
+sleep 5
+
+# Start supervisord
+echo "Starting services..."
+exec /usr/bin/supervisord -n -c /etc/supervisor/conf.d/supervisord.conf

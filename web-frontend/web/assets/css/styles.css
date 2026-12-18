@@ -1,0 +1,221 @@
+/* Base styles */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background-color: #f5f5f5;
+}
+
+h1 {
+    color: #333;
+}
+
+/* Table styles */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    background-color: #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+th, td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background-color: #4CAF50;
+    color: white;
+}
+
+tr:hover {
+    background-color: #f5f5f5;
+}
+
+/* Pagination styles */
+.pagination {
+    margin-top: 20px;
+    text-align: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.pagination a, .pagination span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    text-decoration: none;
+    color: #333;
+    background-color: #f1f1f1;
+    border-radius: 5px;
+    border: 1px solid #ddd;
+    font-size: 14px;
+    min-width: 40px;
+    transition: all 0.2s ease;
+}
+
+.pagination a:hover {
+    background-color: #ddd;
+    border-color: #bbb;
+    transform: translateY(-1px);
+}
+
+.pagination .active {
+    background-color: #4CAF50;
+    color: white;
+    border-color: #4CAF50;
+    font-weight: bold;
+}
+
+/* Form styles */
+.search-form, .upload-form, .cleanup-form, .stats-box {
+    background-color: #fff;
+    padding: 15px;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.search-form input, .search-form select, .upload-form input, .cleanup-form select {
+    padding: 8px;
+    margin-right: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.search-form button, .upload-form button, .cleanup-form button {
+    padding: 8px 15px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+/* Message styles */
+.message {
+    padding: 10px;
+    margin-bottom: 20px;
+    border-radius: 4px;
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+}
+
+.message.error {
+    background-color: #f8d7da;
+    border-color: #f5c6cb;
+    color: #721c24;
+}
+
+.message.warning {
+    background-color: #fff3cd;
+    border-color: #ffeaa7;
+    color: #856404;
+}
+
+/* Severity-based row colors */
+tr.severity-0 { background-color: #f8d7da; } /* Emergency - Red */
+tr.severity-1 { background-color: #f8d7da; } /* Alert - Red */
+tr.severity-2 { background-color: #f8d7da; } /* Critical - Red */
+tr.severity-3 { background-color: #f8d7da; } /* Error - Light Red */
+tr.severity-4 { background-color: #fff3cd; } /* Warning - Yellow */
+tr.severity-5 { background-color: #d1ecf1; } /* Notice - Light Blue */
+tr.severity-6 { background-color: #d4edda; } /* Informational - Light Green */
+tr.severity-7 { background-color: #e2e3e5; } /* Debug - Light Gray */
+
+/* Navigation buttons */
+.nav-buttons {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.nav-button {
+    padding: 10px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.nav-button.visible {
+    opacity: 1;
+}
+
+/* Add your custom styles here */
+
+.scroll-buttons {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+.scroll-buttons button {
+    display: block;
+    margin-bottom: 10px;
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+    line-height: 50px;
+    text-align: center;
+    padding: 0;
+}
+
+/* Specific colors for scroll buttons */
+#scrollToTopBtn {
+    background-color: #4CAF50; /* Green color for Go to Top button */
+}
+
+#scrollToBottomBtn {
+    background-color: #007bff; /* Keep the default blue color for Go to Bottom button */
+}
+
+.card-header {
+    font-weight: bold;
+}
+
+/* Specific colors for card headers */
+.card:nth-of-type(1) .card-header { /* Database Statistics */
+    background-color: #e0b0ff; /* Light purple */
+    color: #333;
+}
+
+.card:nth-of-type(2) .card-header { /* Upload Log File */
+    background-color: #a7d9ff; /* Light blue */
+    color: #333;
+}
+
+.card:nth-of-type(3) .card-header { /* Database Cleanup */
+    background-color: #ffe0b0; /* Light orange */
+    color: #333;
+}
+
+.card:nth-of-type(4) .card-header { /* Search & Filter */
+    background-color: #b0ffb0; /* Light green */
+    color: #333;
+}
+
+.card:nth-of-type(5) .card-header { /* Log Table */
+    background-color: #d3d3d3; /* Light grey */
+    color: #333;
+}

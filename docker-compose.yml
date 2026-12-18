@@ -1,0 +1,119 @@
+services:
+  # One-shot: creates/renews the database TLS certificates, then exits
+  certs:
+    image: alpine:3.25
+    command: ["sh", "/generate.sh"]
+    volumes:
+      - ./certs/generate.sh:/generate.sh:ro
+      - db-ca:/pki/ca
+      - db-tls:/pki/server
+      - db-trust:/pki/trust
+
+  syslog-server:
+    build:
+      context: ./syslog-server
+      dockerfile: Dockerfile
+      args:
+        TZ: ${TZ:-UTC}
+    container_name: syslog-server
+    ports:
+      - "514:514/udp"
+      - "514:514/tcp"
+      - "1514:1514/tcp"
+    volumes:
+      - syslog-data:/var/log/rsyslog
+      - syslog-config:/etc/rsyslog.d
+      - ./syslog-server/scripts/wait-for-mysql.sh:/wait-for-mysql.sh
+      - db-trust:/db-trust:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "514"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - syslog-network
+    environment:
+      - MYSQL_USER=${MYSQL_USER:-sysloguser}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-syslogpassword}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-syslog}
+      - TZ=${TZ:-UTC}
+
+  mysql:
+    image: mysql:26.10
+    container_name: syslog-mysql
+    command: >
+      --host-cache-size=0
+      --ssl-ca=/db-tls/ca.pem
+      --ssl-cert=/db-tls/server.pem
+      --ssl-key=/db-tls/server.key
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-syslog}
+      MYSQL_USER: ${MYSQL_USER:-sysloguser}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-syslogpassword}
+      # Disable the insecure initialization
+      MYSQL_INITDB_SKIP_TZINFO: 1
+      # Prevent the empty password warning
+      # MYSQL_INITDB_ARGUMENTS: "--default-authentication-plugin=caching_sha2_password"
+      TZ: ${TZ:-UTC}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - db-tls:/db-tls:ro
+      - ./syslog-server/scripts/mysql-schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - ./syslog-server/scripts/mysql-init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    restart: unless-stopped
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+    networks:
+      - syslog-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "MYSQL_PWD='${MYSQL_ROOT_PASSWORD:-rootpassword}' mysql -h localhost -u root -e 'SELECT 1;' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  web-frontend:
+    build:
+      context: ./web-frontend
+      dockerfile: Dockerfile
+    container_name: syslog-web
+    ports:
+      - "8080:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      syslog-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - syslog-network
+    environment:
+      - DB_HOST=mysql
+      - TZ=${TZ:-UTC}
+      - DB_USER=${MYSQL_USER}
+      - DB_PASSWORD=${MYSQL_PASSWORD}
+      - DB_NAME=${MYSQL_DATABASE}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+
+networks:
+  syslog-network:
+    driver: bridge
+
+volumes:
+  syslog-data:
+  syslog-config:
+  mysql-data:
+  db-ca:
+  db-tls:
+  db-trust:

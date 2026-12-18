@@ -1,0 +1,49 @@
+FROM php:8.4-apache
+
+ARG TZ=UTC
+ENV TZ=${TZ}
+
+# Install required PHP extensions
+RUN docker-php-ext-install mysqli pdo pdo_mysql
+
+# Configure PHP error logging
+RUN echo "log_errors = On" >> /usr/local/etc/php/php.ini \
+    && echo "error_log = /var/log/php_errors.log" >> /usr/local/etc/php/php.ini \
+    && echo "display_errors = Off" >> /usr/local/etc/php/php.ini \
+    && echo "error_reporting = E_ALL" >> /usr/local/etc/php/php.ini
+
+# Create the log file and set proper permissions
+RUN touch /var/log/php_errors.log \
+    && chown www-data:www-data /var/log/php_errors.log \
+    && chmod 644 /var/log/php_errors.log
+
+WORKDIR /var/www/html
+
+# Copy web files excluding debug_helper.php
+COPY web/assets /var/www/html/assets/
+COPY web/controllers /var/www/html/controllers/
+COPY web/models /var/www/html/models/
+COPY web/views /var/www/html/views/
+COPY web/logs /var/www/html/logs/
+COPY web/*.php /var/www/html/
+
+# Remove debug_helper.php if it was copied
+RUN rm -f /var/www/html/debug_helper.php
+
+# Make config files readable only by owner
+# Make sure directory is not world-readable
+RUN cd /var/www/html/ \
+    && chmod 600 config.php functions.php \
+    && chmod 644 models/*.php \
+    && chmod 755 . models \
+    && cd \
+    && chown -R www-data:www-data /var/www/html/*
+
+# Add health check
+HEALTHCHECK --interval=120s --timeout=10s --start-period=30s --retries=3 \
+    CMD php -r "echo file_get_contents('http://localhost:80/');" > /dev/null || exit 1
+
+EXPOSE 80
+# Limits for log import and export (see 'upload' in config.php)
+RUN printf '%s\n' 'upload_max_filesize=50M' 'post_max_size=55M' 'memory_limit=256M' 'max_execution_time=300' \
+    > /usr/local/etc/php/conf.d/zz-limits.ini
