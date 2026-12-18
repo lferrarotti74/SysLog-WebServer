@@ -30,6 +30,9 @@ Open <http://localhost:8080>, sign in as `admin` / `admin123` and change the pas
   image contains no key. `certs/generate.sh` in the repository creates one per installation
 
 ## Volumes
+The web container reads public certificates from `/syslog-public`, a volume it shares (read-only)
+with `syslog-server`.
+
 | Path                | Content |
 |---------------------|---------|
 | `/var/log/rsyslog`  | Log files |

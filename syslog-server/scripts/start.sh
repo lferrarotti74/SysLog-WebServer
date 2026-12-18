@@ -17,6 +17,19 @@ if [ ! -s /syslog-tls/server.pem ] || [ ! -s /syslog-tls/server.key ]; then
   exit 1
 fi
 
+# Copy the public certificates (never the key) to the volume the web UI reads
+mkdir -p /syslog-public
+rm -f /syslog-public/*.pem
+certificates() { awk '/^-----BEGIN CERTIFICATE-----/{p=1} p{print} /^-----END CERTIFICATE-----/{p=0}' "$@"; }
+certificates /syslog-tls/server.pem | awk '{print} /^-----END/{exit}' > /syslog-public/server.pem
+certificates /syslog-tls/server.pem > /syslog-public/fullchain.pem
+if [ -s /syslog-tls/ca.pem ]; then
+  certificates /syslog-tls/ca.pem > /syslog-public/ca.pem
+  cat /syslog-public/ca.pem >> /syslog-public/fullchain.pem
+fi
+chmod 755 /syslog-public
+chmod 644 /syslog-public/*.pem
+
 # Create necessary directories
 mkdir -p /var/run/stunnel /var/log/stunnel /var/log/rsyslog
 

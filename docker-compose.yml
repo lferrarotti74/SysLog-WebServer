@@ -31,6 +31,8 @@ services:
       - ./syslog-server/scripts/wait-for-mysql.sh:/wait-for-mysql.sh
       - db-trust:/db-trust:ro
       - syslog-tls:/syslog-tls:ro
+      # Public certificates only, shown and downloaded in the web UI
+      - syslog-public:/syslog-public
     depends_on:
       certs:
         condition: service_completed_successfully
@@ -113,6 +115,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - syslog-public:/syslog-public:ro
 
 networks:
   syslog-network:
@@ -127,3 +130,4 @@ volumes:
   db-trust:
   syslog-ca:
   syslog-tls:
+  syslog-public:

@@ -8,6 +8,7 @@ and a PHP application lets you search and manage them.
 - Search and filters (text, facility, program, host, severity, dates, only duplicates)
 - Compact pagination and optional auto refresh (page 1, stops after 10 minutes)
 - Admin tools: import, export (`.log` and CSV), cleanup, duplicate removal, user management
+- Admin page to download the public TLS certificates and check names, expiry and fingerprint
 - TLS between `rsyslog` and MySQL and on port 1514, with certificates created per installation
 
 ## Quick start

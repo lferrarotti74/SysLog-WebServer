@@ -179,6 +179,21 @@ if (isset($_GET['action']) && $_GET['action'] === 'delete_user') {
     exit;
 }
 
+// Syslog TLS certificate page and downloads (public certificates only)
+if (isset($_GET['action']) && in_array($_GET['action'], ['tls', 'tls_download'], true)) {
+    $authController->requireRole(['admin']);
+    require_once 'controllers/TlsController.php';
+    $tlsController = new TlsController();
+    if ($_GET['action'] === 'tls_download') {
+        $tlsController->download(is_string($_GET['file'] ?? null) ? $_GET['file'] : '');
+    }
+    $tls = $tlsController->info();
+    $content = 'views/tls/index.php';
+    require_once 'views/layouts/main.php';
+    ob_end_flush();
+    exit;
+}
+
 // Handle log export
 if (isset($_GET['action']) && $_GET['action'] === 'export') {
     $authController->requireRole(['admin']);

@@ -49,7 +49,8 @@ No key is stored in the image.
 
 1. Put the names or IPs your devices use in `.env`, then `docker compose up -d`:
    `SYSLOG_TLS_NAMES=logs.example.lan,192.0.2.10`
-2. Export the public CA certificate and install it on your devices:
+2. Install the public CA certificate on your devices. Admins can download it in the web UI
+   (**TLS Certificate**), which also shows names, expiry and fingerprint. Or from a terminal:
    `docker compose cp syslog-server:/syslog-tls/ca.pem ./syslog-ca.pem`
 3. Check it (use one of your names):
    `openssl s_client -connect logs.example.lan:1514 -CAfile syslog-ca.pem -verify_return_error </dev/null`
@@ -65,7 +66,9 @@ docker compose run --rm certs sh -c 'rm -f /pki/syslog-ca/* /pki/syslog/*; sh /g
 docker compose restart syslog-server
 ```
 
-**Your own certificate:** put `server.pem` and `server.key` in `certs/manual/syslog/`, then
+The web UI reads the `syslog-public` volume, where `syslog-server` puts public certificates only.
+
+**Your own certificate:** put `server.pem`, `server.key` and, to offer it for download, `ca.pem` in `certs/manual/syslog/`, then
 `docker compose -f docker-compose.yml -f docs/manual-syslog-certificate.yml up -d`.
 
 ## New installation
