@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 PROJECT="syslog-smoke-$$"
 WEB="http://127.0.0.1:${SMOKE_WEB_PORT:-18080}"
 TMP=$(mktemp -d)
+# Long on purpose: with the network name it exceeds 60 characters
+SENDER="smoke-$$-sender-with-a-long-name"
 export MYSQL_ROOT_PASSWORD="smoke-root-$RANDOM" MYSQL_USER=sysloguser MYSQL_PASSWORD="smoke-db-$RANDOM"
 export MYSQL_DATABASE=syslog TZ=UTC SYSLOG_TLS_NAMES=""
 
@@ -41,11 +43,13 @@ dc up -d --build --wait
 # --- receiving logs, from a separate container as a device would ---
 dc cp syslog-server:/syslog-tls/ca.pem "$TMP/ca.pem"
 chmod 644 "$TMP/ca.pem"
-docker run --rm --network "${PROJECT}_syslog-network" --name "smoke-$$" \
+docker run --rm --network "${PROJECT}_syslog-network" --name "$SENDER" \
   -v "$TMP/ca.pem:/ca.pem:ro" alpine:3.25 sh -c '
   apk add -q openssl
   msg() { echo "<14>$(date "+%b %e %T") probehost smoke: SMOKE-$1"; }
   (msg tcp; sleep 1) | timeout 5 nc syslog-server 514 || true
+  echo "<14>$(date "+%b %e %T") probehost smoke-application-with-a-tag-much-longer-than-sixty-characters-in-total: SMOKE-longtag" \
+    | timeout 5 nc syslog-server 514 || true
   msg udp | timeout 3 nc -u -w 1 syslog-server 514 || true
   (msg tls; sleep 2) | timeout 10 openssl s_client -quiet -no_ign_eof \
     -connect syslog-server:1514 -CAfile /ca.pem -verify_return_error 2>/dev/null'
@@ -54,11 +58,11 @@ for _ in $(seq 15); do
   sleep 2
   rows=$(dc exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -N -uroot syslog -e \
   "SELECT TRIM(Message), FromHost FROM SystemEvents WHERE Message LIKE \"%SMOKE-%\""')
-  [ "$(grep -c SMOKE- <<<"$rows")" -lt 3 ] || break
+  [ "$(grep -c SMOKE- <<<"$rows")" -lt 4 ] || break
 done
-for kind in tcp udp tls; do
+for kind in tcp udp tls longtag; do
   line=$(grep "SMOKE-$kind" <<<"$rows") || fail "message over $kind was not stored. Stored: ${rows:-nothing}"
-  grep -q "smoke-$$" <<<"$line" || fail "wrong sender for $kind: $line"
+  grep -q "$SENDER" <<<"$line" || fail "wrong sender for $kind: $line"
   ok "message over $kind stored with the sender's address"
 done
 
