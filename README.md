@@ -68,7 +68,8 @@ do not just change the image.
 
 ## Security
 The setup is meant for a trusted network: the web interface is plain HTTP. Read
-[SECURITY.md](SECURITY.md) before exposing it.
+[SECURITY.md](SECURITY.md) before exposing it, especially before putting it behind an HTTPS reverse
+proxy: the session cookie then needs a setting to be marked `secure`.
 
 ## Contributing and license
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

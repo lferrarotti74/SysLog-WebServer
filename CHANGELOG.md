@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Duplicates now include the device time, so repeated events are no longer deleted
 
 ### Fixed
+- `session_cookie_secure` now also applies to pages served through `index.php`
 - Messages from hosts or programs with names longer than 60 characters were silently dropped.
   Existing databases are updated when `syslog-server` starts
 - Messages received over TLS were all recorded as coming from `localhost`: `rsyslog` now handles

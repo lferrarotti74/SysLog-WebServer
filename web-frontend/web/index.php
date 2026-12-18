@@ -18,7 +18,7 @@ $database = Database::getInstance($config);
 
 // Initialize session
 require_once 'models/SessionManager.php';
-SessionManager::start();
+SessionManager::start($config['session'] ?? []);
 
 // Debug mode checks
 if (defined('DEBUG_MODE') && DEBUG_MODE) {
