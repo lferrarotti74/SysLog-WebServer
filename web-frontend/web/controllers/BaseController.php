@@ -105,7 +105,7 @@ class BaseController {
         }
 
         // One entry per line: request data must not be able to forge entries
-        error_log(str_replace(["\r", "\n"], ' ', $debugInfo));
+        error_log(preg_replace('/[[:cntrl:]]+/', ' ', $debugInfo));
 
         // Use debug_log function if available
         if (function_exists('debug_log') && defined('DEBUG_MODE') && DEBUG_MODE) {

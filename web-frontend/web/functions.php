@@ -813,7 +813,7 @@ if (!function_exists('debug_log')) {
                 $logMessage .= "$title: ";
             }
             $logMessage .= print_r($data, true);
-            error_log(str_replace(["\r", "\n"], ' ', $logMessage));
+            error_log(preg_replace('/[[:cntrl:]]+/', ' ', $logMessage));
 
             // Output to browser if in debug mode
             if (defined('DEBUG_MODE') && DEBUG_MODE) {

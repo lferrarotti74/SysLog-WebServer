@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/LogStorageException.php';
+
 /**
  * Log Model - Handles all log-related database operations
  *
@@ -526,7 +528,7 @@ class LogModel {
                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 
         if (!$stmt) {
-            throw new RuntimeException("Failed to prepare insert statement: " . $this->db->error);
+            throw new LogStorageException("Failed to prepare insert statement: " . $this->db->error);
         }
 
         $success = 0;
@@ -625,7 +627,7 @@ class LogModel {
 
         $result = $this->db->query($query);
         if ($result === false) {
-            throw new RuntimeException("Failed to execute programs query: " . $this->db->error);
+            throw new LogStorageException("Failed to execute programs query: " . $this->db->error);
         }
 
         $programs = [];

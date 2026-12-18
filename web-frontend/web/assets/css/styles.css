@@ -66,6 +66,16 @@ tr:hover {
     transform: translateY(-1px);
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .pagination a {
+        transition: none;
+    }
+
+    .pagination a:hover {
+        transform: none;
+    }
+}
+
 .pagination .active {
     background-color: #2e7d32;
     color: white;
