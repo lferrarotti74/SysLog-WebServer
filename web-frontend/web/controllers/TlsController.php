@@ -34,6 +34,7 @@ class TlsController {
             foreach (array_filter(array_map('trim', explode(',', $san))) as $name) {
                 $info['names'][] = preg_replace('/^(DNS|IP Address):/', '', $name);
             }
+            $info['names'] = array_values(array_unique($info['names']));
             $info['serverExpires'] = $server['validTo_time_t'];
         }
         if ($ca = openssl_x509_parse($this->read('ca'))) {
