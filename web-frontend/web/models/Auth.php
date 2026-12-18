@@ -12,6 +12,9 @@ require_once 'Database.php';
  * and role-based access control.
  */
 class Auth {
+    /** Password of the admin account created by mysql-schema.sql */
+    const DEFAULT_PASSWORD = 'admin123';
+
     /**
      * @var UserModel User model for database operations
      */
@@ -173,6 +176,8 @@ class Auth {
             )) {
                 $_SESSION[$this->sessionName] = $sessionId;
                 $_SESSION['user_data'] = $user;
+                // Signing in with the published default password forces a change
+                $_SESSION['must_change_password'] = ($password === self::DEFAULT_PASSWORD);
                 return true;
             }
         }

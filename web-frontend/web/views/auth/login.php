@@ -82,17 +82,6 @@
             margin-bottom: 1rem;
             border: 1px solid #fcc;
         }
-        .demo-info {
-            margin-top: 1.5rem;
-            padding: 1rem;
-            background: #f8f9fa;
-            border-radius: 5px;
-            font-size: 0.85rem;
-            color: #666;
-        }
-        .demo-info strong {
-            color: #333;
-        }
     </style>
 </head>
 <body>
@@ -116,14 +105,6 @@
             </div>
             <button type="submit" class="login-btn">Sign In</button>
         </form>
-        <div class="demo-info">
-            <strong>Default Login</strong><br>
-            <br>
-            Username: <code>admin</code><br>
-            Password: <code>admin123</code><br>
-            <br>
-            <strong><u>Please, for security reason, change immediately the default password!</u></strong>
-        </div>
     </div>
 </body>
 </html>

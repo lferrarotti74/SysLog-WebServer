@@ -51,6 +51,10 @@
     <div class="password-container">
         <h1>Change Password</h1>
         
+        <?php if (!empty($_SESSION['must_change_password'])): ?>
+            <div class="message error">You are using the default password. Set your own to continue.</div>
+        <?php endif; ?>
+        
         <?php if ($error): ?>
             <div class="message error"><?php echo htmlspecialchars($error); ?></div>
         <?php endif; ?>
@@ -79,7 +83,11 @@
             <button type="submit">Change Password</button>
         </form>
         
-        <a href="/" class="back-link">Back to Dashboard</a>
+        <?php if (!empty($_SESSION['must_change_password'])): ?>
+            <a href="/logout.php" class="back-link">Logout</a>
+        <?php else: ?>
+            <a href="/" class="back-link">Back to Dashboard</a>
+        <?php endif; ?>
     </div>
 </body>
 </html>

@@ -82,6 +82,12 @@ $logController = new LogController();
 $authController->requireAuth();
 $currentUser = $authController->getCurrentUser();
 
+// Nothing else is available until the default password has been replaced
+if (!empty($_SESSION['must_change_password']) && ($_GET['action'] ?? '') !== 'change_password') {
+    header('Location: /?action=change_password');
+    exit;
+}
+
 // Check if this is the default route (no specific action)
 if (!isset($_GET['action'])) {
     // For the main page, we need to check if user has either admin or viewer role

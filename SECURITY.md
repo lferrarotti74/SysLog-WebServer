@@ -9,7 +9,8 @@ Do not open a public issue. Email [luca@ferrarotti.it](mailto:luca@ferrarotti.it
 and its impact.
 
 ## Deploy with care
-- Change the `admin` / `admin123` password immediately, and set your own passwords in `.env`
+- Sign in right after installing: until you do, anyone can use the default `admin` / `admin123`
+  login and choose the password. The web interface then forces a change. Also set your own passwords in `.env`
   (the Compose file has public fallback values).
 - The web interface is plain HTTP and the session cookie is not marked secure. Put it behind an
   HTTPS reverse proxy, or keep it on a trusted network.

@@ -73,7 +73,7 @@ The web UI reads the `syslog-public` volume, where `syslog-server` puts public c
 
 ## New installation
 Create `.env` (see README), then `docker compose up -d --build`. The first login is the `admin`
-account created by `syslog-server/scripts/mysql-schema.sql`: change its password straight away.
+account created by `syslog-server/scripts/mysql-schema.sql`: you must set a new password at first sign-in.
 
 ## Upgrading an existing MySQL 8.0 installation
 1. Back up the project folder.

@@ -103,9 +103,12 @@ class PasswordController extends BaseController {
                 $error = 'New passwords do not match';
             } elseif (strlen($newPassword) < 8) {
                 $error = 'New password must be at least 8 characters long';
+            } elseif ($newPassword === Auth::DEFAULT_PASSWORD || $newPassword === $currentPassword) {
+                $error = 'Choose a new password, different from the current and the default one';
             } else {
                 // Attempt to change password
                 if ($this->auth->changePassword($currentPassword, $newPassword)) {
+                    unset($_SESSION['must_change_password']);
                     $success = 'Password successfully updated';
                 } else {
                     $error = 'Current password is incorrect';

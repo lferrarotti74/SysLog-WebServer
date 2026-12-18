@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Confirmation prompts for database cleanup
 
 ### Changed
+- The default password must be replaced at sign-in, and is no longer shown on the login page
+- Removed leftover test scripts and a schema copy
 - The port 1514 certificate is no longer built into the image: each installation creates its own.
   Devices that trust the old one need the new CA certificate
 - MySQL 8.0 to 26.10, Alpine pinned to 3.25

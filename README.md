@@ -28,7 +28,7 @@ Requires Docker with Compose v2.
    ```bash
    docker compose up -d --build
    ```
-3. Open <http://localhost:8080>, sign in as `admin` / `admin123` and **change the password at once**.
+3. Open <http://localhost:8080>, sign in as `admin` / `admin123`. You must set your own password before you can continue.
 4. Send a test message:
    ```bash
    logger -n 127.0.0.1 -P 514 -d "hello syslog"

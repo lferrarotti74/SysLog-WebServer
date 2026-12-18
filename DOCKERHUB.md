@@ -2,7 +2,7 @@
 
 Self-hosted syslog server and web viewer: `rsyslog` + MySQL + PHP.
 
-> **Draft: no images are published yet.** See "Before publishing" at the end.
+> **Draft: no images are published yet.**
 
 ## Images
 - **syslog-server** (Alpine 3.25): `rsyslog` on 514/udp and 514/tcp, TLS on 1514/tcp
@@ -15,7 +15,7 @@ In the project folder, create `.env` (see the README), then:
 ```bash
 docker compose up -d --build
 ```
-Open <http://localhost:8080>, sign in as `admin` / `admin123` and change the password at once.
+Open <http://localhost:8080>, sign in as `admin` / `admin123`; you must set your own password before you can continue.
 
 ## Environment variables
 | Image           | Variables |
@@ -38,6 +38,3 @@ with `syslog-server`.
 | `/var/log/rsyslog`  | Log files |
 | `/etc/rsyslog.d`    | Extra `rsyslog` configuration |
 | `/var/lib/mysql`    | Database (MySQL container) |
-
-## Before publishing
-- The default `admin` password is public: force a change at first login.
