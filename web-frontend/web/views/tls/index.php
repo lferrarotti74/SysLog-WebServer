@@ -14,7 +14,7 @@
             <tr><th class="w-25">Port</th><td><?= (int)$tls['port'] ?> (TCP, TLS)</td></tr>
             <tr><th>Names the server certificate covers</th>
                 <td><?php foreach ($tls['names'] as $name): ?><code class="mr-3"><?= htmlspecialchars($name) ?></code><?php endforeach; ?>
-                    <div class="small text-muted">To add one, set <code>SYSLOG_TLS_NAMES</code> in <code>.env</code> and recreate the containers.</div></td></tr>
+                    <div class="small text-muted">To add names or IP addresses, set <code>SYSLOG_TLS_NAMES</code> in <code>.env</code>, comma separated (for example <code>logs.example.lan,192.168.1.50</code>), and recreate the containers.</div></td></tr>
             <tr><th>Server certificate expires</th><td><?= htmlspecialchars($date($tls['serverExpires'])) ?></td></tr>
             <tr><th>CA certificate expires</th><td><?= htmlspecialchars($date($tls['caExpires'])) ?></td></tr>
             <tr><th>CA fingerprint (SHA-256)</th>

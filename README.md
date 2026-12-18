@@ -21,8 +21,8 @@ Requires Docker with Compose v2.
    MYSQL_PASSWORD=change-me-too
    MYSQL_DATABASE=syslog
    TZ=Europe/Vienna
-   # Names/IPs your devices use for TLS on port 1514
-   SYSLOG_TLS_NAMES=logs.example.lan
+   # Names and/or IPs your devices use for TLS on port 1514, comma separated (IP only is fine)
+   SYSLOG_TLS_NAMES=logs.example.lan,192.168.1.50
    ```
 2. Start the stack:
    ```bash
