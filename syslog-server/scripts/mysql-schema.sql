@@ -14,11 +14,11 @@ CREATE TABLE IF NOT EXISTS SystemEvents (
     -- Severity level (0-7, extracted from Priority)
     SeverityLevel tinyint NULL,
     SeverityName varchar(20) NULL,
-    FromHost varchar(60) NULL,
+    FromHost varchar(255) NULL,
     Message text NULL,
-    SysLogTag varchar(60) NULL,
+    SysLogTag varchar(255) NULL,
     -- Add program name extracted from SysLogTag
-    ProgramName varchar(60) NULL,
+    ProgramName varchar(255) NULL,
     -- Store original raw message for debugging
     RawMessage text NULL,
     -- Add message hash for deduplication

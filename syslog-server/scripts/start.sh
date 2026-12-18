@@ -87,6 +87,16 @@ if ! mariadb -h syslog-mysql -u ${USER} -p${PASSWORD} syslog -e "DESCRIBE System
   mariadb -h syslog-mysql -u ${USER} -p${PASSWORD} syslog < /tmp/mysql-schema.sql
 fi
 
+# Databases created by earlier versions have 60-character columns, which made MySQL reject
+# messages from long host names or tags. Widen them once.
+for column in FromHost SysLogTag ProgramName; do
+  short=$(mariadb -h syslog-mysql -u ${USER} -p${PASSWORD} -N syslog -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'SystemEvents' AND COLUMN_NAME = '$column' AND CHARACTER_MAXIMUM_LENGTH < 255;")
+  if [ "$short" = "1" ]; then
+    echo "Widening SystemEvents.$column to 255 characters..."
+    mariadb -h syslog-mysql -u ${USER} -p${PASSWORD} syslog -e "ALTER TABLE SystemEvents MODIFY $column varchar(255) NULL;"
+  fi
+done
+
 # Replace placeholders in rsyslog.conf with environment variables
 
 sed -i "s/DB_NAME/${MYSQL_DATABASE}/g" /etc/rsyslog.conf

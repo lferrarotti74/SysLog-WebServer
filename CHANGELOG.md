@@ -22,6 +22,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Duplicates now include the device time, so repeated events are no longer deleted
 
 ### Fixed
+- Messages from hosts or programs with names longer than 60 characters were silently dropped.
+  Existing databases are updated when `syslog-server` starts
 - Messages received over TLS were all recorded as coming from `localhost`: `rsyslog` now handles
   port 1514 itself, and `stunnel` is gone
 - Viewer accounts got an endless redirect instead of the dashboard
