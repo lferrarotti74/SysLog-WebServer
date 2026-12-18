@@ -3,9 +3,11 @@
 # Exclude debug helper file from version control
 web-frontend/web/debug_helper.php
 
-# Logs
+# Logs (only the app's log directory: views/logs/ holds source files)
 *.log
-logs
+/logs/
+/web-frontend/web/logs/*
+!/web-frontend/web/logs/.gitkeep
 
 # Environment variables
 .env
@@ -33,5 +35,10 @@ Thumbs.db
 # Real log data used for testing
 datasets/
 
-# Own certificates and keys
+# Own certificates and keys, and downloaded ones
 certs/manual/
+*.pem
+*.key
+
+# Log exports from the web interface
+syslog-*.csv
