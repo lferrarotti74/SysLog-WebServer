@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 ### Added
 - Docker Hub repository descriptions, published from `DOCKERHUB-server.md` and `DOCKERHUB-web.md`
+- Docker Scout scans of both images, on pull requests and weekly
 
 ## [0.2.0] - 2026-12-19
 ### Added
