@@ -1,0 +1,50 @@
+name: Docker Scout (Server)
+
+# Scans the syslog-server image with the shared reusable workflow. The run fails when a policy
+# below is not met. It is not a required check, so it does not block merging.
+# The weekly run catches new CVEs when no code changes.
+# No non-root policy: the image starts as root to bind its low ports.
+# One workflow per image: Scout names its pull request comments after the workflow, so a
+# shared one would let the two images overwrite each other's results.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'syslog-server/**'
+      - '.github/workflows/docker-scout-server.yml'
+      - '!**.md'
+  schedule:
+    - cron: '11 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: docker-scout-server-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write # Scout comments its result on the pull request
+
+jobs:
+  scout:
+    # Dependabot and fork pull requests do not receive the Docker Hub secrets
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/docker-scout.yml@a759bab3cbc3328fa77c37d79fd2cdfda1971d81
+    with:
+      image_name: lferrarotti74/syslog-server
+      compare_tag: latest
+      dockerfile: syslog-server/Dockerfile
+      build_context: syslog-server
+      pull: true
+      ignore_base: true
+      recommendations: true
+      enable_policy_evaluation: true
+      # Other findings are only reported; an unmet policy fails the job
+      fail_on_vulnerabilities: false
+      policy_exit_code: true
+      policy_only: 'No fixable critical or high vulnerabilities,No high-profile vulnerabilities,No outdated base images'
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
