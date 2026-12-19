@@ -2,8 +2,10 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-19
 ### Added
+- The version, kept in the `VERSION` file: shown in the page footer, set on the images and
+  checked when creating a release
 - GitHub workflows (CI, SonarQube, releases, branch sync), Dependabot and a stack smoke test
 - "TLS Certificate" page for admins: public certificate download, names, expiry, fingerprint, port
 - Export to `.log` (RFC5424) and CSV; "Keep original times" on import

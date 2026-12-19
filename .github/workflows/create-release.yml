@@ -1,30 +1,40 @@
+# Manual trigger, from main. Creates the git tag and GitHub release for the version in VERSION.
 name: Create Release
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to create (e.g. v1.0.0)'
+        description: 'Release tag, must equal the VERSION file (e.g. v0.1.0)'
         required: true
       dry_run:
         description: 'Dry run mode (no release creation)'
         required: false
         type: boolean
         default: true
-      force:
-        description: 'Force overwrite existing tag'
-        required: false
-        type: boolean
-        default: false
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
-  call-reusable:
+  check:
+    name: Check tag against VERSION
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - name: Validate
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "Run this workflow from main"; exit 1; }
+          [ "$TAG" = "$(cat VERSION)" ] || { echo "Tag $TAG differs from VERSION $(cat VERSION)"; exit 1; }
+
+  release:
+    needs: check
+    permissions:
+      contents: write # create the tag and the release
     uses: lferrarotti74/github-workflows-templates/.github/workflows/create-release.yml@a759bab3cbc3328fa77c37d79fd2cdfda1971d81
     with:
       tag: ${{ inputs.tag }}
       dry_run: ${{ inputs.dry_run }}
-      force: ${{ inputs.force }}
+      force: false # released versions are immutable

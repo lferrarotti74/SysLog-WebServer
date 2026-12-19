@@ -34,5 +34,17 @@ RUN chmod +x /start.sh /wait-for-mysql.sh
 # Expose ports
 EXPOSE 514/tcp 514/udp 1514/tcp
 
+# Release information, passed by the build. Kept last so a new version reuses the cache above
+ARG VERSION=dev
+ARG VCS_REF=unknown
+ARG BUILD_DATE=unknown
+LABEL org.opencontainers.image.title="syslog-server" \
+      org.opencontainers.image.description="rsyslog server storing messages in MySQL" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.source="https://github.com/lferrarotti74/SysLog-WebServer" \
+      org.opencontainers.image.licenses="MIT"
+
 # Set the entrypoint to our startup script
 ENTRYPOINT ["/start.sh"]
