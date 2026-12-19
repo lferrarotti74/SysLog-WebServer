@@ -20,6 +20,7 @@ services:
       dockerfile: Dockerfile
       args:
         TZ: ${TZ:-UTC}
+        VERSION: ${APP_VERSION:-dev}
     container_name: syslog-server
     ports:
       - "514:514/udp"
@@ -95,6 +96,8 @@ services:
     build:
       context: ./web-frontend
       dockerfile: Dockerfile
+      args:
+        VERSION: ${APP_VERSION:-dev}
     container_name: syslog-web
     ports:
       - "8080:80"

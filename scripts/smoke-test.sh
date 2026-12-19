@@ -11,6 +11,8 @@ TMP=$(mktemp -d)
 SENDER="smoke-$$-sender-with-a-long-name"
 export MYSQL_ROOT_PASSWORD="smoke-root-$RANDOM" MYSQL_USER=sysloguser MYSQL_PASSWORD="smoke-db-$RANDOM"
 export MYSQL_DATABASE=syslog TZ=UTC SYSLOG_TLS_NAMES=""
+APP_VERSION=$(cat VERSION)
+export APP_VERSION
 
 cat > "$TMP/override.yml" <<YML
 services:
@@ -81,6 +83,8 @@ web -o /dev/null -d "csrf_token=$(token '/?action=change_password')" -d current_
 [[ $(where /) == 200* ]] || fail "dashboard not reachable after the password change"
 grep -q SMOKE-tls <<<"$(web "$WEB/")" || fail "dashboard does not show the received message"
 ok "dashboard shows received messages"
+grep -qF "SysLog-WebServer $APP_VERSION" <<<"$(web "$WEB/")" || fail "footer does not show $APP_VERSION"
+ok "footer shows the version"
 
 web "$WEB/?action=tls_download&file=ca" > "$TMP/download.pem"
 cmp -s <(openssl x509 -in "$TMP/ca.pem" -noout -fingerprint) \

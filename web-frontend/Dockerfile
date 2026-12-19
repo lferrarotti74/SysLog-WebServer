@@ -39,3 +39,17 @@ EXPOSE 80
 # Limits for log import and export (see 'upload' in config.php)
 RUN printf '%s\n' 'upload_max_filesize=50M' 'post_max_size=55M' 'memory_limit=256M' 'max_execution_time=300' \
     > /usr/local/etc/php/conf.d/zz-limits.ini
+
+# Release information, passed by the build. Kept last so a new version reuses the cache above
+ARG VERSION=dev
+ARG VCS_REF=unknown
+ARG BUILD_DATE=unknown
+# Shown in the page footer
+ENV APP_VERSION=${VERSION}
+LABEL org.opencontainers.image.title="syslog-web" \
+      org.opencontainers.image.description="Web interface of SysLog-WebServer" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.source="https://github.com/lferrarotti74/SysLog-WebServer" \
+      org.opencontainers.image.licenses="MIT"

@@ -62,6 +62,15 @@ The development override lets you keep `admin` / `admin123`; production forces a
 `debug_helper.php` (ignored by git) adds error reporting and a debug panel. `config.php` loads it
 when present, and the production image removes it. `./dev-setup.sh debug-helper` creates it.
 
+## Versioning
+The version is kept only in the `VERSION` file (`vX.Y.Z`). To release: set it, move the
+`CHANGELOG.md` entries under the new version, merge into `main`, then run **Actions → Create Release**
+with the same tag (dry run first). To show the version in the footer of a local build:
+```bash
+APP_VERSION=$(cat VERSION) docker compose up -d --build
+```
+Without it the footer shows `dev`.
+
 ## Data, TLS and upgrades
 See [docs/database-and-tls.md](docs/database-and-tls.md). Upgrading from MySQL 8.0 needs a script:
 do not just change the image.
