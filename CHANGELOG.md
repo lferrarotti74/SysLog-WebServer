@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 ### Added
 - Docker Hub repository descriptions, published from `DOCKERHUB-server.md` and `DOCKERHUB-web.md`
 - Docker Scout scans of both images, on pull requests and weekly
+- PHPUnit tests with coverage in SonarQube Cloud (`scripts/test.sh`)
+
+### Fixed
+- Filtering by the `kern` facility or the `Emergency` severity showed every message
+- The chosen severity is shown as selected after filtering
 
 ## [0.2.0] - 2026-12-19
 ### Added

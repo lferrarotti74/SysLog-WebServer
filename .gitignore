@@ -42,3 +42,8 @@ certs/manual/
 
 # Log exports from the web interface
 syslog-*.csv
+
+# Test tools and reports
+web-frontend/vendor/
+web-frontend/.phpunit.cache/
+coverage/

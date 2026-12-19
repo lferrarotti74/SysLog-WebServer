@@ -8,6 +8,15 @@ updates:
       time: "04:00"
     target-branch: "dev"
 
+  # Test tools only (PHPUnit): nothing from here goes into the images
+  - package-ecosystem: "composer"
+    directory: "/web-frontend"
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "04:00"
+    target-branch: "dev"
+
   # Images named in docker-compose.yml. MySQL data cannot be downgraded: back up before merging.
   - package-ecosystem: "docker-compose"
     directory: "/"

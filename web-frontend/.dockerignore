@@ -11,3 +11,6 @@ web/logs/*
 **/Thumbs.db
 **/*.pem
 **/*.key
+vendor/
+tests/
+.phpunit.cache/

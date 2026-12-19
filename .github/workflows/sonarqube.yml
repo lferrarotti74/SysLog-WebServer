@@ -1,4 +1,4 @@
-# SonarQube Cloud analysis. There are no unit tests yet, so no coverage is reported.
+# SonarQube Cloud analysis, with the coverage of the PHPUnit tests.
 name: SonarQube
 
 on:
@@ -28,6 +28,8 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           fetch-depth: 0 # full history: better analysis of new code
+      - name: Unit tests and coverage
+        run: scripts/test.sh
       - name: Read version
         run: echo "APP_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
       - name: SonarQube Scan
