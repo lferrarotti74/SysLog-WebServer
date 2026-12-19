@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 COVERAGE=${1:-}
+PASSWORD_PAGE='/?action=change_password'
 
 PROJECT="syslog-smoke-$$"
 WEB="http://127.0.0.1:${SMOKE_WEB_PORT:-18080}"
@@ -119,7 +120,6 @@ ok "CA certificate download"
 
 # --- upload, export, cleanup and accounts ---
 USERS='/?action=manage_users'
-PASSWORD_PAGE='/?action=change_password'
 page() { local path=$1; shift; web -L "$WEB$path" "$@"; }
 has() { local text=$1 wanted=$2 problem=$3; grep -qF -- "$wanted" <<<"$text" || fail "$problem"; }
 
