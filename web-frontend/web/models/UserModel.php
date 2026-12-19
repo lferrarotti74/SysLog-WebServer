@@ -46,38 +46,23 @@ class UserModel {
      * @return array|false User data array on success, false on failure
      */
     public function authenticate($login, $password) {
-        // Check if database connection is available
-        if ($this->db === null) {
-            error_log('Cannot authenticate: Database connection not available');
-            return false;
-        }
-
         $query = "SELECT id, username, email, password_hash, full_name, role, is_active
                   FROM users
                   WHERE (username = ? OR email = ?) AND is_active = 1";
 
-        $stmt = $this->db->prepare($query);
-        if (!$stmt) {
-            error_log(self::PREPARE_FAILED . $this->db->error);
+        $stmt = $this->run($query, 'ss', $login, $login);
+        $user = $stmt ? $stmt->get_result()->fetch_assoc() : null;
+
+        if (!$user || !password_verify($password, $user['password_hash'])) {
             return false;
         }
 
-        $stmt->bind_param('ss', $login, $login);
-        $stmt->execute();
+        // Update last login
+        $this->updateLastLogin($user['id']);
 
-        $result = $stmt->get_result();
-        $user = $result->fetch_assoc();
-
-        if ($user && password_verify($password, $user['password_hash'])) {
-            // Update last login
-            $this->updateLastLogin($user['id']);
-
-            // Remove password hash from returned data
-            unset($user['password_hash']);
-            return $user;
-        }
-
-        return false;
+        // Remove password hash from returned data
+        unset($user['password_hash']);
+        return $user;
     }
 
     /**
@@ -280,7 +265,13 @@ class UserModel {
 
         $stmt->bind_param('sssss', $username, $email, $passwordHash, $fullName, $role);
 
-        return $stmt->execute();
+        try {
+            return $stmt->execute();
+        } catch (mysqli_sql_exception $e) {
+            // Mostly a user name or email that is already taken
+            error_log('Cannot create user: ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**
@@ -294,23 +285,9 @@ class UserModel {
      * @return bool True on success, false on failure or incorrect current password
      */
     public function updatePassword($userId, $currentPassword, $newPassword) {
-        // Check if database connection is available
-        if ($this->db === null) {
-            error_log('Cannot update password: Database connection not available');
-            return false;
-        }
-
         // First verify current password
-        $stmt = $this->db->prepare("SELECT password_hash FROM users WHERE id = ?");
-        if (!$stmt) {
-            error_log(self::PREPARE_FAILED . $this->db->error);
-            return false;
-        }
-
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $user = $result->fetch_assoc();
+        $stmt = $this->run("SELECT password_hash FROM users WHERE id = ?", 'i', $userId);
+        $user = $stmt ? $stmt->get_result()->fetch_assoc() : null;
 
         if (!$user || !password_verify($currentPassword, $user['password_hash'])) {
             return false;
@@ -318,15 +295,7 @@ class UserModel {
 
         // Update to new password
         $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
-        $stmt = $this->db->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
-        if (!$stmt) {
-            error_log(self::PREPARE_FAILED . $this->db->error);
-            return false;
-        }
-
-        $stmt->bind_param('si', $newHash, $userId);
-
-        return $stmt->execute();
+        return (bool)$this->run("UPDATE users SET password_hash = ? WHERE id = ?", 'si', $newHash, $userId);
     }
 
     /**
@@ -338,23 +307,9 @@ class UserModel {
      * @return bool True on success, false on failure
      */
     public function deleteUser($userId) {
-        // Check if database connection is available
-        if ($this->db === null) {
-            error_log('Cannot delete user: Database connection not available');
-            return false;
-        }
-
         // First check if this is the admin user (by username)
-        $stmt = $this->db->prepare("SELECT username FROM users WHERE id = ?");
-        if (!$stmt) {
-            error_log(self::PREPARE_FAILED . $this->db->error);
-            return false;
-        }
-
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $user = $result->fetch_assoc();
+        $stmt = $this->run("SELECT username FROM users WHERE id = ?", 'i', $userId);
+        $user = $stmt ? $stmt->get_result()->fetch_assoc() : null;
 
         // Don't allow deleting the admin user
         if (!$user || $user['username'] === 'admin') {
@@ -362,13 +317,22 @@ class UserModel {
         }
 
         // Delete the user
-        $stmt = $this->db->prepare("DELETE FROM users WHERE id = ?");
+        return (bool)$this->run("DELETE FROM users WHERE id = ?", 'i', $userId);
+    }
+
+    /**
+     * Prepare and execute a statement
+     *
+     * @return mysqli_stmt|false The executed statement, false without a database or on failure
+     */
+    private function run(string $query, string $types, ...$params) {
+        $stmt = $this->db?->prepare($query);
         if (!$stmt) {
-            error_log(self::PREPARE_FAILED . $this->db->error);
+            error_log(self::PREPARE_FAILED . ($this->db->error ?? 'no database connection'));
             return false;
         }
 
-        $stmt->bind_param('i', $userId);
-        return $stmt->execute();
+        $stmt->bind_param($types, ...$params);
+        return $stmt->execute() ? $stmt : false;
     }
 }

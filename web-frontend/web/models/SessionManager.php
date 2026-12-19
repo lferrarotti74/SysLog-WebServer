@@ -118,25 +118,12 @@ class SessionManager {
      * Validate the current session
      */
     private function validateSession() {
-        // Check session timeout
-        if ($this->isSessionTimedOut()) {
+        // A session that timed out, or moved to another address or browser, is discarded
+        if ($this->isSessionTimedOut()
+            || ($this->config['enforce_ip_binding'] && $this->isIPChanged())
+            || ($this->config['enforce_user_agent_binding'] && $this->isUserAgentChanged())) {
             $this->destroySession();
-            return false;
         }
-
-        // Check IP binding if enabled
-        if ($this->config['enforce_ip_binding'] && $this->isIPChanged()) {
-            $this->destroySession();
-            return false;
-        }
-
-        // Check user agent binding if enabled
-        if ($this->config['enforce_user_agent_binding'] && $this->isUserAgentChanged()) {
-            $this->destroySession();
-            return false;
-        }
-
-        return true;
     }
 
     /**

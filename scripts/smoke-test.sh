@@ -100,5 +100,84 @@ cmp -s <(openssl x509 -in "$TMP/ca.pem" -noout -fingerprint) \
 ! grep -q PRIVATE "$TMP/download.pem" || fail "download contains a private key"
 ok "CA certificate download"
 
+# --- upload, export, cleanup and accounts ---
+page() { web -L "$WEB$1" "${@:2}"; }
+has() { grep -qF -- "$2" <<<"$1" || fail "$3"; }
+
+cat > "$TMP/import.log" <<'LOG'
+<14>1 2026-03-01T10:00:00+00:00 importhost app - - - UPLOAD-one
+2026-03-01 10:00:01 importhost UPLOAD-two
+<15>Mar  1 10:00:02 importhost app: UPLOAD-debug
+LOG
+upload() { page '/?action=upload' -F "csrf_token=$(token '/?action=upload')" -F "logfile=@$1"; }
+has "$(upload "$TMP/import.log")" 'processed 3 log entries. Skipped: 0 entries from 4 total lines' "upload"
+cp "$TMP/import.log" "$TMP/import.csv"
+has "$(upload "$TMP/import.csv")" 'Invalid file extension' "wrong extension accepted"
+ok "log upload"
+
+export_as() { web "$WEB/?action=export&format=$1&search=UPLOAD-"; }
+exported=$(export_as log)
+[[ $(grep -c '^<1[45]>1 2026-03-01T10:00:0.* importhost .*UPLOAD-' <<<"$exported") -eq 3 ]] || fail "log export: $exported"
+csv=$(export_as csv)
+has "$csv" 'ReceivedAt,DeviceReportedTime,Facility,Severity,Host,Program,Message' "CSV header"
+[[ $(grep -c importhost <<<"$csv") -eq 3 ]] || fail "CSV export: $csv"
+ok "export as log and CSV"
+
+cleanup_logs() { web -d "csrf_token=$(token '/?action=upload')" -d "cleanup_action=$1" "$WEB/"; }
+upload "$TMP/import.log" >/dev/null
+has "$(cleanup_logs duplicates)" 'Deleted 3 duplicate records' "remove duplicates"
+has "$(cleanup_logs debug)" 'debug-level records' "remove debug records"
+[[ $(export_as log | grep -c UPLOAD-) -eq 2 ]] || fail "wrong entries left after cleanup"
+has "$(cleanup_logs older_180d)" 'older than 6 months' "remove old records"
+has "$(cleanup_logs nonsense)" 'Unknown cleanup action' "unknown cleanup"
+ok "cleanup"
+
+add_user() {
+  local name=$1 email=$2 password=$3 confirm=$4
+  web -o /dev/null -d "csrf_token=$(token '/?action=manage_users')" -d "username=$name" -d "email=$email" \
+    -d "password=$password" -d "confirm_password=$confirm" -d role=viewer "$WEB/?action=create_user"
+  page '/?action=manage_users'
+}
+has "$(add_user '' '' x x)" 'Username and password are required' "empty user accepted"
+has "$(add_user bob not-an-address x x)" 'Invalid email format' "bad address accepted"
+has "$(add_user bob '' one two)" 'Passwords do not match' "mismatch accepted"
+users=$(add_user bob '' Bob-password1 Bob-password1)
+has "$users" 'created successfully' "user not created"
+has "$(add_user bob '' Bob-password1 Bob-password1)" 'Failed to create user' "duplicate user"
+ok "user creation"
+
+change() {
+  local current=$1 new=$2 confirm=$3
+  page '/?action=change_password' -d "csrf_token=$(token '/?action=change_password')" -d "current_password=$current" \
+    -d "new_password=$new" -d "confirm_password=$confirm"
+}
+has "$(change '' x x)" 'All fields are required' "empty password form"
+has "$(change Smoke-test-pass1 Another-pass-1 Another-pass-2)" 'New passwords do not match' "mismatch"
+has "$(change Smoke-test-pass1 short short)" 'at least 8 characters' "short password"
+has "$(change Smoke-test-pass1 Smoke-test-pass1 Smoke-test-pass1)" 'Choose a new password' "same password"
+has "$(change wrong-password Another-pass-1 Another-pass-1)" 'Current password is incorrect' "wrong password"
+ok "password change is validated"
+
+admin_jar=$jar
+jar="$TMP/viewer"
+web -o /dev/null -d "csrf_token=$(token /login.php)" -d login=bob -d password=Bob-password1 "$WEB/login.php"
+[[ $(where /) == 200* ]] || fail "new user cannot sign in"
+[[ $(where '/?action=export') == 302* ]] || fail "viewer can export"
+jar=$admin_jar
+ok "viewer can read but not export"
+
+bob_id=$(page '/?action=manage_users' | grep -o 'name="user_id" value="[0-9]*"' | grep -o '[0-9]*' | tail -1)
+remove_user() {
+  web -o /dev/null -d "csrf_token=$(token '/?action=manage_users')" -d "user_id=$1" "$WEB/?action=delete_user"
+  page '/?action=manage_users'
+}
+has "$(remove_user "$bob_id")" 'User deleted successfully' "user not deleted"
+has "$(remove_user 1)" 'Failed to delete user' "admin deleted"
+has "$(remove_user 0)" 'Invalid user ID' "bad id"
+ok "user deletion"
+
+has "$(cleanup_logs all)" 'All syslog data has been deleted' "delete all"
+ok "delete all data"
+
 dc exec -T web-frontend test ! -e /var/www/html/debug_helper.php || fail "debug helper in the image"
 ok "production image has no debug helper"

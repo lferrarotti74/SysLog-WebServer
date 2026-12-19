@@ -118,14 +118,9 @@ class Auth {
      * @return bool True if user is logged in with valid session
      */
     public function isLoggedIn() {
-        if (!isset($_SESSION[$this->sessionName])) {
-            error_log("DEBUG: Session ID not set in SESSION.");
-            return false;
-        }
-
-        // Check if userModel is available
-        if (!isset($this->userModel)) {
-            error_log("DEBUG: UserModel not available, cannot validate session.");
+        // Without a session ID, or a database to check it against, nobody is logged in
+        if (!isset($_SESSION[$this->sessionName], $this->userModel)) {
+            error_log("DEBUG: No session ID, or UserModel not available.");
             return false;
         }
 
@@ -134,14 +129,13 @@ class Auth {
         if ($user) {
             $_SESSION['user_data'] = $user;
             error_log("DEBUG: User session validated successfully for user: " . ($user['username'] ?? 'N/A'));
-            return true;
         } else {
             // Invalid session, clean up
             error_log("DEBUG: Invalid session or session expired. Cleaning up session data.");
             unset($_SESSION[$this->sessionName]);
             unset($_SESSION['user_data']);
-            return false;
         }
+        return (bool)$user;
     }
 
     /**

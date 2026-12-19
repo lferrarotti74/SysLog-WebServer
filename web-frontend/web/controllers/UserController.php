@@ -74,62 +74,57 @@ class UserController extends BaseController {
      */
     public function createUser() {
         // Check if form was submitted
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->auth->redirect(self::USERS_URL);
-            return;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->processNewUser();
         }
+        $this->auth->redirect(self::USERS_URL);
+    }
 
-        // Validate CSRF token
-        if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
-            $_SESSION['user_error'] = 'Invalid security token. Please try again.';
-            $this->auth->redirect(self::USERS_URL);
-            return;
-        }
-
+    /**
+     * Create the submitted user, leaving the outcome in the session
+     */
+    private function processNewUser(): void {
         // Get form data
-        $username = trim($_POST['username'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $password = $_POST['password'] ?? '';
-        $confirmPassword = $_POST['confirm_password'] ?? '';
+        $form = [
+            'username' => trim($_POST['username'] ?? ''),
+            'email' => trim($_POST['email'] ?? ''),
+            'password' => $_POST['password'] ?? '',
+            'confirm' => $_POST['confirm_password'] ?? '',
+        ];
+
+        $problem = $this->newUserProblem($form);
+        if ($problem !== '') {
+            $_SESSION['user_error'] = $problem;
+            return;
+        }
+
+        // Default to viewer if invalid role
+        $role = ($_POST['role'] ?? '') === 'admin' ? 'admin' : 'viewer';
         $fullName = trim($_POST['full_name'] ?? '');
-        $role = $_POST['role'] ?? 'viewer';
 
-        // Validate form data
-        if (empty($username) || empty($password)) {
-            $_SESSION['user_error'] = 'Username and password are required.';
-            $this->auth->redirect(self::USERS_URL);
-            return;
-        }
-
-        // Validate email format if provided
-        if (!empty($email) && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $_SESSION['user_error'] = 'Invalid email format.';
-            $this->auth->redirect(self::USERS_URL);
-            return;
-        }
-
-        // Check password confirmation
-        if ($password !== $confirmPassword) {
-            $_SESSION['user_error'] = 'Passwords do not match.';
-            $this->auth->redirect(self::USERS_URL);
-            return;
-        }
-
-        // Validate role
-        if ($role !== 'admin' && $role !== 'viewer') {
-            $role = 'viewer'; // Default to viewer if invalid role
-        }
-
-        // Create user
-        $result = $this->userModel->createUser($username, $password, $email, $fullName, $role);
-
-        if ($result) {
-            $_SESSION['user_message'] = "User '$username' created successfully.";
+        if ($this->userModel->createUser($form['username'], $form['password'], $form['email'], $fullName, $role)) {
+            $_SESSION['user_message'] = "User '{$form['username']}' created successfully.";
         } else {
             $_SESSION['user_error'] = 'Failed to create user. The username or email may already be in use.';
         }
+    }
 
-        $this->auth->redirect(self::USERS_URL);
+    /**
+     * What is wrong with the form, or an empty string
+     */
+    private function newUserProblem(array $form): string {
+        // The security token first: nothing else matters without it
+        $validToken = isset($_POST['csrf_token']) && $_POST['csrf_token'] === $_SESSION['csrf_token'];
+        // The email is optional
+        $badEmail = !empty($form['email']) && !filter_var($form['email'], FILTER_VALIDATE_EMAIL);
+
+        return match (true) {
+            !$validToken => 'Invalid security token. Please try again.',
+            empty($form['username']) || empty($form['password']) => 'Username and password are required.',
+            $badEmail => 'Invalid email format.',
+            $form['password'] !== $form['confirm'] => 'Passwords do not match.',
+            default => '',
+        };
     }
 
     /**
