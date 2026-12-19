@@ -169,14 +169,14 @@
                 <div class="col-auto mb-2">
                     <select id="f-level" aria-label="Severity" name="level" class="form-control">
                         <option value="-1">All Severities</option>
-                        <option value="0" <?= ($filters['level'] ?? '') === '0' ? 'selected' : '' ?>>Emergency</option>
-                        <option value="1" <?= ($filters['level'] ?? '') === '1' ? 'selected' : '' ?>>Alert</option>
-                        <option value="2" <?= ($filters['level'] ?? '') === '2' ? 'selected' : '' ?>>Critical</option>
-                        <option value="3" <?= ($filters['level'] ?? '') === '3' ? 'selected' : '' ?>>Error</option>
-                        <option value="4" <?= ($filters['level'] ?? '') === '4' ? 'selected' : '' ?>>Warning</option>
-                        <option value="5" <?= ($filters['level'] ?? '') === '5' ? 'selected' : '' ?>>Notice</option>
-                        <option value="6" <?= ($filters['level'] ?? '') === '6' ? 'selected' : '' ?>>Info</option>
-                        <option value="7" <?= ($filters['level'] ?? '') === '7' ? 'selected' : '' ?>>Debug</option>
+                        <option value="0" <?= (string)($filters['level'] ?? '') === '0' ? 'selected' : '' ?>>Emergency</option>
+                        <option value="1" <?= (string)($filters['level'] ?? '') === '1' ? 'selected' : '' ?>>Alert</option>
+                        <option value="2" <?= (string)($filters['level'] ?? '') === '2' ? 'selected' : '' ?>>Critical</option>
+                        <option value="3" <?= (string)($filters['level'] ?? '') === '3' ? 'selected' : '' ?>>Error</option>
+                        <option value="4" <?= (string)($filters['level'] ?? '') === '4' ? 'selected' : '' ?>>Warning</option>
+                        <option value="5" <?= (string)($filters['level'] ?? '') === '5' ? 'selected' : '' ?>>Notice</option>
+                        <option value="6" <?= (string)($filters['level'] ?? '') === '6' ? 'selected' : '' ?>>Info</option>
+                        <option value="7" <?= (string)($filters['level'] ?? '') === '7' ? 'selected' : '' ?>>Debug</option>
                     </select>
                 </div>
                 <div class="col-auto mb-2">

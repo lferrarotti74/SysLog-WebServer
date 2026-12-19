@@ -58,6 +58,15 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" php:8.4-cli sh -c \
             'find /src/web-frontend -name "*.php" -print0 | xargs -0 -n1 php -l >/dev/null'
 
+  unit:
+    name: Unit tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - run: scripts/test.sh
+
   smoke:
     name: Stack smoke test
     needs: changes

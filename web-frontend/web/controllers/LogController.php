@@ -347,14 +347,14 @@ class LogController extends BaseController {
             $filters['search'] = substr($search, 0, 255);
         }
 
-        // Facility filter
-        $facilityFilter = isset($_GET['facility']) ? (int)$_GET['facility'] : -1;
+        // Facility filter: 0 (kern) is a value, the empty string means all
+        $facilityFilter = is_numeric($_GET['facility'] ?? null) ? (int)$_GET['facility'] : -1;
         if ($facilityFilter >= 0 && $facilityFilter <= 23) {
             $filters['facility'] = $facilityFilter;
         }
 
         // Level filter
-        $levelFilter = isset($_GET['level']) ? (int)$_GET['level'] : -1;
+        $levelFilter = is_numeric($_GET['level'] ?? null) ? (int)$_GET['level'] : -1;
         if ($levelFilter >= 0 && $levelFilter <= 7) {
             $filters['level'] = $levelFilter; // Changed from 'severity' to 'level' to match LogModel
         }

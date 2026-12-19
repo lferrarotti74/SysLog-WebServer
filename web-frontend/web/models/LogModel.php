@@ -291,12 +291,12 @@ class LogModel {
             $params[] = $searchTerm;
         }
 
-        if (!empty($filters['facility']) && $filters['facility'] !== -1) {
+        if (isset($filters['facility']) && $filters['facility'] !== -1) {
             $query .= " AND Facility = ?";
             $params[] = $filters['facility'];
         }
 
-        if (!empty($filters['level']) && $filters['level'] !== -1) {
+        if (isset($filters['level']) && $filters['level'] !== -1) {
             $query .= " AND Priority = ?";
             $params[] = $filters['level'];
         }

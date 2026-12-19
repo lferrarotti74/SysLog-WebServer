@@ -17,7 +17,12 @@ PHP, CSS and JavaScript changes show on reload. Changes to a `Dockerfile` or to 
 need `docker compose up -d --build`.
 
 ## Before you open a change
-There is no automated test suite yet. Please check:
+Run the unit tests; only Docker is needed:
+```bash
+scripts/test.sh
+```
+They cover the log parsers, the filters, users and passwords, and sessions. `scripts/smoke-test.sh`
+tests the whole stack. Please also check:
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.dev.yml config -q
 docker exec syslog-web php -l /var/www/html/index.php      # repeat for each PHP file you changed
