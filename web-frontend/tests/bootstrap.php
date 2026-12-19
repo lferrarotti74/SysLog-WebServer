@@ -17,6 +17,7 @@ Logger::getInstance([
 ]);
 
 require_once "$web/functions.php";
+require_once "$web/models/Database.php";
 require_once "$web/models/SessionManager.php";
 require_once "$web/models/Auth.php";
 require_once "$web/models/LogModel.php";

@@ -12,39 +12,12 @@ ini_set('display_errors', 0);
 ini_set('log_errors', 1);
 ini_set('error_log', '/var/log/php_errors.log');
 
-// Include debug helper if it exists
+// Development only: the helper turns debugging on. The production image does not contain it
 if (file_exists(__DIR__ . '/debug_helper.php')) {
     require_once __DIR__ . '/debug_helper.php';
-} else {
-    // Define debug constants if debug_helper.php is not available
-    if (!defined('DEBUG_MODE')) {
-        define('DEBUG_MODE', false);
-    }
-    if (!defined('DB_DEBUG')) {
-        define('DB_DEBUG', false);
-    }
 }
-
-// Debug configuration - use defined() to prevent redefinition
-if (!defined('DEBUG_MODE')) {
-    define('DEBUG_MODE', true); // Set to false in production
-}
-if (!defined('LOG_LEVEL')) {
-    define('LOG_LEVEL', 'INFO'); // DEBUG, INFO, WARNING, ERROR, CRITICAL
-}
-if (!defined('DB_DEBUG')) {
-    define('DB_DEBUG', true); // Set to false in production
-}
-
-// Logging configuration
-$loggingConfig = [
-    'log_file' => '/var/log/syslog_viewer.log',
-    'min_level' => defined('LOG_LEVEL') ? Logger::getLevelFromName(LOG_LEVEL) : Logger::INFO,
-    'max_file_size' => 10 * 1024 * 1024, // 10MB
-    'max_files' => 5,
-    'log_to_error_log' => true,
-    'log_to_console' => defined('DEBUG_MODE') && DEBUG_MODE
-];
+defined('DEBUG_MODE') || define('DEBUG_MODE', false);
+defined('DB_DEBUG') || define('DB_DEBUG', false);
 
 // Database configuration
 $config = [

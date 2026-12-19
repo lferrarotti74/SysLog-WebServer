@@ -200,26 +200,7 @@ if (!function_exists('debug_log')) {
         // Store in static array for later display
         $debugLog[] = $debugEntry;
 
-        // Use the new Logger if available
-        if (class_exists('Logger')) {
-            log_debug($title, ['data' => $data]);
-        } else {
-            // Log to error_log
-            $logMessage = "[DEBUG] ";
-            if ($title) {
-                $logMessage .= "$title: ";
-            }
-            $logMessage .= print_r($data, true);
-            error_log(preg_replace('/[[:cntrl:]]+/', ' ', $logMessage));
-
-            // Output to browser if in debug mode
-            if (defined('DEBUG_MODE') && DEBUG_MODE) {
-                echo "<div class='debug-item' style='background:#f0f0f0;border:1px solid #ccc;padding:10px;margin:5px;'>";
-                echo "<strong>DEBUG" . ($title ? ": $title" : "") . "</strong>";
-                echo "<pre style='margin:5px 0 0 0;'>" . htmlspecialchars(print_r($data, true)) . "</pre>";
-                echo "</div>";
-            }
-        }
+        log_debug($title, ['data' => $data]);
 
         return $debugLog;
     }
