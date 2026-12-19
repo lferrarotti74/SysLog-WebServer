@@ -3,7 +3,8 @@
 
 [config]
 model = "openai/z-ai/glm-5.3:free"
-fallback_models = ["openai/nvidia/nemotron-3-ultra-550b-a55b:free"]
+# Free models are often rate limited or out of service: keep more than one provider or model
+fallback_models = ["openai/nvidia/nemotron-3.5-lightning:free", "openai/nvidia/nemotron-3-ultra-550b-a55b:free"]
 # Not in PR-Agent's token table. Both models accept far more; this keeps requests small.
 custom_model_max_tokens = 128000
 

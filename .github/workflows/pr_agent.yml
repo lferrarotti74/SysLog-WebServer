@@ -58,6 +58,11 @@ jobs:
           # Host-controlled setting: PR-Agent ignores it in .pr_agent.toml, so it must be set here
           OPENAI.API_BASE: "https://openrouter.ai/api/v1"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Used only if .pr_agent.toml cannot be read: without them PR-Agent would call its
+          # default models, which are paid ones
+          config.model: "openai/z-ai/glm-5.3:free"
+          config.fallback_models: '["openai/nvidia/nemotron-3.5-lightning:free"]'
+          config.custom_model_max_tokens: "128000"
           # Automatic review only: describe and improve would spend more of the daily requests
           github_action_config.auto_review: "true"
           github_action_config.auto_describe: "false"
