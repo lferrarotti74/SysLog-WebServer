@@ -1,10 +1,14 @@
+# Works both from the source tree (docker compose up -d --build) and on a host that has only this
+# file and .env: set APP_VERSION there to run the published images of that version.
 services:
-  # One-shot: creates/renews the TLS certificates, then exits
+  # One-shot: creates/renews the TLS certificates and provides the database setup files, then exits
   certs:
-    image: alpine:3.25
-    command: ["sh", "/generate.sh"]
+    image: ${IMAGE_SYSLOG:-lferrarotti74/syslog-server}:${APP_VERSION:-dev}
+    # The image of "syslog-server", which pulls or builds it
+    pull_policy: never
+    entrypoint: ["sh", "/init-stack.sh"]
     volumes:
-      - ./certs/generate.sh:/generate.sh:ro
+      - db-init:/db-init
       - db-ca:/pki/ca
       - db-tls:/pki/server
       - db-trust:/pki/trust
@@ -15,6 +19,7 @@ services:
       - SYSLOG_TLS_NAMES=${SYSLOG_TLS_NAMES:-}
 
   syslog-server:
+    image: ${IMAGE_SYSLOG:-lferrarotti74/syslog-server}:${APP_VERSION:-dev}
     build:
       context: ./syslog-server
       dockerfile: Dockerfile
@@ -29,7 +34,6 @@ services:
     volumes:
       - syslog-data:/var/log/rsyslog
       - syslog-config:/etc/rsyslog.d
-      - ./syslog-server/scripts/wait-for-mysql.sh:/wait-for-mysql.sh
       - db-trust:/db-trust:ro
       - syslog-tls:/syslog-tls:ro
       # Public certificates only, shown and downloaded in the web UI
@@ -75,8 +79,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
       - db-tls:/db-tls:ro
-      - ./syslog-server/scripts/mysql-schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
-      - ./syslog-server/scripts/mysql-init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+      - db-init:/docker-entrypoint-initdb.d:ro
       - /etc/localtime:/etc/localtime:ro
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
     restart: unless-stopped
@@ -93,6 +96,7 @@ services:
       start_period: 60s
 
   web-frontend:
+    image: ${IMAGE_WEB:-lferrarotti74/syslog-web}:${APP_VERSION:-dev}
     build:
       context: ./web-frontend
       dockerfile: Dockerfile
@@ -134,3 +138,4 @@ volumes:
   syslog-ca:
   syslog-tls:
   syslog-public:
+  db-init:

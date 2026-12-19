@@ -4,6 +4,8 @@
 
 services:
   web-frontend:
+    # Its own name, so the development build never replaces a normal one
+    image: syslog-web:devcontainer
     volumes:
       # Mount the entire web directory for hot reloading
       - ./web-frontend/web:/var/www/html:cached

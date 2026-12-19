@@ -2,6 +2,17 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] - 2026-12-19
+### Added
+- Images `syslog-server` and `syslog-web`, published to Docker Hub and GHCR from `main`
+- `.env.example`, listing every setting
+- `docker-compose.yml` also runs on a host that has no source code, using the published images
+
+### Changed
+- The `certs` service runs from the `syslog-server` image and provides the database setup files:
+  nothing is mounted from the source tree any more
+- The certificate generator moved from `certs/` to `syslog-server/scripts/generate-certs.sh`
+
 ## [0.1.0] - 2026-12-19
 ### Added
 - The version, kept in the `VERSION` file: shown in the page footer, set on the images and

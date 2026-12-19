@@ -23,6 +23,7 @@ To start over: `docker compose down`, remove the `db-ca`, `db-tls` and `db-trust
 `rsyslog` connects with TLS. The web app connects over the internal Docker network without it.
 
 ## Database TLS: manual (your own certificates)
+On a host without the source, first download the override file you need from `docs/` in the repository.
 The server certificate must name `mysql` and `syslog-mysql`.
 
 ```bash

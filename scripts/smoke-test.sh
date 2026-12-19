@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds and starts a throwaway copy of the stack, checks it end to end and removes it.
-# Safe next to a running installation: own project name, volumes and ports.
+# The stack is started from a copy of docker-compose.yml alone, as on a host without the source.
+# Safe next to a running installation: own project name, image names, volumes and ports.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,6 +14,7 @@ export MYSQL_ROOT_PASSWORD="smoke-root-$RANDOM" MYSQL_USER=sysloguser MYSQL_PASS
 export MYSQL_DATABASE=syslog TZ=UTC SYSLOG_TLS_NAMES=""
 APP_VERSION=$(cat VERSION)
 export APP_VERSION
+export IMAGE_SYSLOG="$PROJECT/syslog-server" IMAGE_WEB="$PROJECT/syslog-web"
 
 cat > "$TMP/override.yml" <<YML
 services:
@@ -28,19 +30,23 @@ services:
     container_name: !reset null
     ports: !override ["127.0.0.1:${SMOKE_WEB_PORT:-18080}:80"]
 YML
-dc() { docker compose -p "$PROJECT" -f docker-compose.yml -f "$TMP/override.yml" "$@"; }
+mkdir "$TMP/host"
+cp docker-compose.yml "$TMP/host/"
+dc() { docker compose -p "$PROJECT" -f "$TMP/host/docker-compose.yml" -f "$TMP/override.yml" "$@"; }
 
 cleanup() {
   status=$?
   [[ "$status" -eq 0 ]] || dc logs --tail 40 || true
-  dc down -v --rmi local >/dev/null 2>&1 || true
+  dc down -v >/dev/null 2>&1 || true
+  docker image rm "$IMAGE_SYSLOG:$APP_VERSION" "$IMAGE_WEB:$APP_VERSION" >/dev/null 2>&1 || true
   rm -rf "$TMP"
 }
 trap cleanup EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 ok() { echo "ok: $*"; }
 
-dc up -d --build --wait
+docker compose -p "$PROJECT" build
+dc up -d --no-build --wait
 
 # --- receiving logs, from a separate container as a device would ---
 dc cp syslog-server:/syslog-tls/ca.pem "$TMP/ca.pem"

@@ -14,15 +14,10 @@ and a PHP application lets you search and manage them.
 ## Quick start
 Requires Docker with Compose v2.
 
-1. Create `.env` in the project folder, with your own passwords:
-   ```ini
-   MYSQL_ROOT_PASSWORD=change-me
-   MYSQL_USER=sysloguser
-   MYSQL_PASSWORD=change-me-too
-   MYSQL_DATABASE=syslog
-   TZ=Europe/Vienna
-   # Names and/or IPs your devices use for TLS on port 1514, comma separated (IP only is fine)
-   SYSLOG_TLS_NAMES=logs.example.lan,192.168.1.50
+1. Create `.env` from the example, then set your own passwords and, for TLS, the names or IPs your
+   devices use. Each setting is explained in the file.
+   ```bash
+   cp .env.example .env && chmod 600 .env
    ```
 2. Start the stack:
    ```bash
@@ -36,10 +31,23 @@ Requires Docker with Compose v2.
 
 > Keep `MYSQL_DATABASE=syslog`: parts of the setup still expect that name.
 
+## Run the published images
+No source code is needed, only a folder with two files: `docker-compose.yml` and `.env`.
+```bash
+base=https://raw.githubusercontent.com/lferrarotti74/SysLog-WebServer/main
+curl -fsSLO $base/docker-compose.yml
+curl -fsSL -o .env $base/.env.example && chmod 600 .env
+# edit .env: passwords, TLS names and APP_VERSION (the version to run)
+docker compose up -d
+```
+To upgrade, change `APP_VERSION`, download the compose file again, then
+`docker compose pull && docker compose up -d`. Images are also on `ghcr.io/lferrarotti74`: set
+`IMAGE_SYSLOG` and `IMAGE_WEB` in `.env` to use them.
+
 ## Services
 | Service         | Image                  | Ports                     | Purpose                        |
 |-----------------|------------------------|---------------------------|--------------------------------|
-| `certs`         | `alpine:3.25`          | none                      | Creates and renews certificates, then exits |
+| `certs`         | `syslog-server`        | none                      | Creates and renews certificates, provides the database setup files, then exits |
 | `mysql`         | `mysql:26.10`          | none                      | Storage                        |
 | `syslog-server` | Alpine 3.25 (built)    | 514/udp, 514/tcp, 1514/tcp | `rsyslog`, including TLS      |
 | `web-frontend`  | PHP 8.4 Apache (built) | 8080                      | Web viewer                     |
@@ -47,7 +55,7 @@ Requires Docker with Compose v2.
 ## Project structure
 - `syslog-server/`: syslog image and database scripts
 - `web-frontend/`: PHP application and its images
-- `certs/`: certificate generator
+- `certs/manual/`: your own certificates, if you use them (ignored by git)
 - `scripts/`: `upgrade-mysql.sh`, `dataset.sh`
 - `docs/`: database, TLS, upgrade, export/import and dataset guide
 - `docker-compose.yml`: production; `docker-compose.dev.yml`: development override
@@ -64,7 +72,9 @@ when present, and the production image removes it. `./dev-setup.sh debug-helper`
 
 ## Versioning
 The version is kept only in the `VERSION` file (`vX.Y.Z`). To release: set it, move the
-`CHANGELOG.md` entries under the new version, merge into `main`, then run **Actions → Create Release**
+`CHANGELOG.md` entries under the new version and merge into `main`: the images are then published
+(an existing version is never overwritten, and the repository variable `ENABLE_PUSH` must be `true`).
+Then run **Actions → Create Release**
 with the same tag (dry run first). To show the version in the footer of a local build:
 ```bash
 APP_VERSION=$(cat VERSION) docker compose up -d --build

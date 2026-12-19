@@ -1,0 +1,95 @@
+# Publishes the version in VERSION to Docker Hub and GHCR. A version that already
+# exists is never overwritten: bump VERSION to publish a new image.
+name: Publish images
+
+on:
+  push:
+    branches: [main]
+    # Not for documentation-only changes
+    paths: ['**', '!**.md', '!LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.image }}
+    # Set the repository variable ENABLE_PUSH to "true" to enable publishing
+    if: vars.ENABLE_PUSH == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: syslog-server
+            context: syslog-server
+          - image: syslog-web
+            context: web-frontend
+    env:
+      HUB_IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}
+      GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      - name: Read version
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad VERSION: $version"; exit 1; }
+          {
+            echo "APP_VERSION=$version"
+            echo "SHORT_SHA=${GITHUB_SHA::7}"
+            echo "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Skip if this version is already published
+        id: exists
+        run: |
+          if out=$(docker buildx imagetools inspect "$HUB_IMAGE:$APP_VERSION" 2>&1); then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${{ matrix.image }}:$APP_VERSION already exists, not overwritten"
+          elif grep -qi "not found" <<< "$out"; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Cannot check the registry: $out"; exit 1
+          fi
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.exists.outputs.published == 'false'
+        with:
+          context: ${{ matrix.context }}
+          platforms: ${{ vars.IMAGE_ARCHS || 'linux/amd64,linux/arm64' }}
+          pull: true
+          push: true
+          provenance: mode=max
+          sbom: true
+          build-args: |
+            VERSION=${{ env.APP_VERSION }}
+            VCS_REF=${{ env.SHORT_SHA }}
+            BUILD_DATE=${{ env.BUILD_DATE }}
+          tags: |
+            ${{ env.HUB_IMAGE }}:${{ env.APP_VERSION }}
+            ${{ env.HUB_IMAGE }}:latest
+            ${{ env.GHCR_IMAGE }}:${{ env.APP_VERSION }}
+            ${{ env.GHCR_IMAGE }}:latest
