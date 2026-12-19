@@ -1,5 +1,22 @@
 # SysLog-WebServer
 
+[![CI](https://github.com/lferrarotti74/SysLog-WebServer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lferrarotti74/SysLog-WebServer/actions/workflows/ci.yml)
+[![Publish images](https://github.com/lferrarotti74/SysLog-WebServer/actions/workflows/publish.yml/badge.svg?branch=main)](https://github.com/lferrarotti74/SysLog-WebServer/actions/workflows/publish.yml)
+[![CodeQL](https://github.com/lferrarotti74/SysLog-WebServer/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/lferrarotti74/SysLog-WebServer/security/code-scanning)
+[![Release](https://img.shields.io/github/v/release/lferrarotti74/SysLog-WebServer)](https://github.com/lferrarotti74/SysLog-WebServer/releases)
+[![License](https://img.shields.io/github/license/lferrarotti74/SysLog-WebServer)](LICENSE)
+
+[![Server image pulls](https://img.shields.io/docker/pulls/lferrarotti74/syslog-server?label=server%20pulls)](https://hub.docker.com/r/lferrarotti74/syslog-server)
+[![Server image size](https://img.shields.io/docker/image-size/lferrarotti74/syslog-server/latest?label=server%20image%20size)](https://hub.docker.com/r/lferrarotti74/syslog-server)
+[![Web image pulls](https://img.shields.io/docker/pulls/lferrarotti74/syslog-web?label=web%20pulls)](https://hub.docker.com/r/lferrarotti74/syslog-web)
+[![Web image size](https://img.shields.io/docker/image-size/lferrarotti74/syslog-web/latest?label=web%20image%20size)](https://hub.docker.com/r/lferrarotti74/syslog-web)
+
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_SysLog-WebServer&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_SysLog-WebServer)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_SysLog-WebServer&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_SysLog-WebServer)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_SysLog-WebServer&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_SysLog-WebServer)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_SysLog-WebServer&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_SysLog-WebServer)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_SysLog-WebServer&metric=coverage)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_SysLog-WebServer)
+
 A self-hosted syslog server with a web viewer: `rsyslog` receives messages, MySQL stores them,
 and a PHP application lets you search and manage them.
 
