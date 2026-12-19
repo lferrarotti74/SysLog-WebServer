@@ -6,9 +6,9 @@
  * have restricted file permissions (chmod 600)
  */
 
-// Enable error reporting for debugging
+// Log every error, but never show it in the page (debug_helper.php does, in development)
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
 ini_set('log_errors', 1);
 ini_set('error_log', '/var/log/php_errors.log');
 
