@@ -254,6 +254,8 @@ $programs = $data['programs'];
 $facilities = $data['facilities'];
 $hosts = $data['hosts'];
 $currentFilters = $data['currentFilters'];
+// The name the search form reads, to stay filled in
+$filters = $currentFilters;
 $perPage = $data['perPage'] ?? 25;
 $perPageOptions = $data['perPageOptions'] ?? [25, 50, 75, 100];
 $currentPage = $data['currentPage'] ?? 1;

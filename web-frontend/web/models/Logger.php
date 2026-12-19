@@ -232,34 +232,6 @@ class Logger {
     }
 
     /**
-     * Log a critical message
-     *
-     * @param string $message The message to log
-     * @param array $context Additional context data
-     */
-    public function critical($message, $context = []) {
-        return $this->log($message, self::CRITICAL, $context);
-    }
-
-    /**
-     * Set the minimum log level
-     *
-     * @param int $level The minimum log level
-     */
-    public function setMinLevel($level) {
-        $this->minLevel = $level;
-    }
-
-    /**
-     * Get the current minimum log level
-     *
-     * @return int The minimum log level
-     */
-    public function getMinLevel() {
-        return $this->minLevel;
-    }
-
-    /**
      * Convert a log level name to its numeric value
      *
      * @param string $levelName The log level name
@@ -275,17 +247,6 @@ class Logger {
 /**
  * Global logging functions for convenience
  */
-
-/**
- * Log a message at any level
- *
- * @param string $message The message to log
- * @param int $level The log level
- * @param array $context Additional context data
- */
-function log_message($message, $level = Logger::INFO, $context = []) {
-    Logger::getInstance()->log($message, $level, $context);
-}
 
 /**
  * Log a debug message
@@ -327,12 +288,3 @@ function log_error($message, $context = []) {
     Logger::getInstance()->error($message, $context);
 }
 
-/**
- * Log a critical message
- *
- * @param string $message The message to log
- * @param array $context Additional context data
- */
-function log_critical($message, $context = []) {
-    Logger::getInstance()->critical($message, $context);
-}

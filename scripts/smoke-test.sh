@@ -2,8 +2,10 @@
 # Builds and starts a throwaway copy of the stack, checks it end to end and removes it.
 # The stack is started from a copy of docker-compose.yml alone, as on a host without the source.
 # Safe next to a running installation: own project name, image names, volumes and ports.
+# With --coverage it also records which PHP lines ran, into coverage/clover-e2e.xml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+COVERAGE=${1:-}
 
 PROJECT="syslog-smoke-$$"
 WEB="http://127.0.0.1:${SMOKE_WEB_PORT:-18080}"
@@ -32,6 +34,12 @@ services:
     container_name: !reset null
     ports: !override ["127.0.0.1:${SMOKE_WEB_PORT:-18080}:80"]
 YML
+if [[ "$COVERAGE" == --coverage ]]; then
+  cat >> "$TMP/override.yml" <<YML
+    volumes:
+      - $PWD/web-frontend/tests/coverage-prepend.php:/coverage-prepend.php:ro
+YML
+fi
 mkdir "$TMP/host"
 cp docker-compose.yml "$TMP/host/"
 dc() { docker compose -p "$PROJECT" -f "$TMP/host/docker-compose.yml" -f "$TMP/override.yml" "$@"; }
@@ -48,6 +56,15 @@ fail() { echo "FAIL: $*"; exit 1; }
 ok() { echo "ok: $*"; }
 
 docker compose -p "$PROJECT" build
+if [[ "$COVERAGE" == --coverage ]]; then
+  # The same web image, plus the coverage driver
+  docker build -q -t "$IMAGE_WEB:$APP_VERSION" - >/dev/null <<DOCKERFILE
+FROM $IMAGE_WEB:$APP_VERSION
+RUN pecl install pcov && docker-php-ext-enable pcov && install -d -o www-data /coverage \\
+    && printf '%s\\n' pcov.directory=/var/www/html auto_prepend_file=/coverage-prepend.php \\
+       > /usr/local/etc/php/conf.d/zz-coverage.ini
+DOCKERFILE
+fi
 dc up -d --no-build --wait
 
 # --- receiving logs, from a separate container as a device would ---
@@ -180,6 +197,79 @@ ok "user deletion"
 
 has "$(cleanup_logs all)" 'All syslog data has been deleted' "delete all"
 ok "delete all data"
+
+# --- browsing, access rules and failures ---
+view() { local query=$1; page "/?$query"; }
+upload "$TMP/import.log" >/dev/null
+upload "$TMP/import.log" >/dev/null
+filtered=$(view 'search=UPLOAD-&facility=1&level=6&host=importhost&program=app&date_from=2026-03-01&date_to=2026-03-01&sort=asc&sort_field=ReceivedAt&per_page=25&page=1')
+has "$filtered" 'UPLOAD-one' "filtered view"
+! grep -qF UPLOAD-debug <<<"$filtered" || fail "severity filter"
+for kept in 'value="UPLOAD-"' '<option value="6" selected' '<option value="importhost" selected' 'value="2026-03-01"'; do
+  has "$filtered" "$kept" "search form not filled in: $kept"
+done
+has "$(view 'duplicates=1')" 'UPLOAD-two' "duplicates view"
+has "$(view 'level=0')" '<option value="0" selected' "emergency filter not selected"
+ok "filters, sorting and pagination"
+
+upload_form=$(page '/?action=upload')
+has "$upload_form" 'name="logfile"' "upload form"
+has "$(page '/?action=tls')" 'ownload' "TLS page"
+[[ $(where '/?action=tls_download&file=server.key') == 404* ]] || fail "private key download"
+[[ $(where '/?action=tls_download&file[]=ca') == 404* ]] || fail "array as file name"
+for format in csv log; do web -o /dev/null "$WEB/?action=export&format=$format"; done
+ok "upload form and TLS page"
+
+jar="$TMP/visitor"
+[[ $(where /) == 302*login.php ]] || fail "anonymous visitor not sent to sign in"
+sign_in() { local name=$1 password=$2; page /login.php -d "csrf_token=$(token /login.php)" -d "login=$name" -d "password=$password"; }
+has "$(sign_in admin wrong-password)" 'Invalid' "wrong password accepted"
+has "$(sign_in '' '')" 'name="password"' "empty sign-in"
+page /login.php -d csrf_token=wrong -d login=admin -d password=Smoke-test-pass1 >/dev/null
+[[ $(where /) == 302* ]] || fail "sign-in without a valid token"
+sign_in admin Smoke-test-pass1 >/dev/null
+[[ $(where /) == 200* ]] || fail "cannot sign in again"
+page /logout.php >/dev/null
+[[ $(where /) == 302* ]] || fail "still signed in after logout"
+[[ $(where /change_password.php) == 30* ]] || fail "change_password.php does not redirect"
+ok "sign-in, failures and sign-out"
+
+jar="$TMP/viewer2"
+jar_admin() { jar=$admin_jar; sign_in admin Smoke-test-pass1 >/dev/null; }
+jar_admin
+has "$(add_user carol carol@example.org Carol-password1 Carol-password1)" 'created successfully' "second viewer"
+jar="$TMP/viewer2"
+sign_in carol@example.org Carol-password1 >/dev/null
+[[ $(where '/?action=manage_users') == 302* ]] || fail "viewer can manage users"
+[[ $(where '/?action=tls') == 302* ]] || fail "viewer can open the TLS page"
+[[ $(where '/?action=create_user') == 302* ]] || fail "viewer can create users"
+ok "viewer is kept out of administration"
+
+jar=$admin_jar
+form_token=$(token '/?action=change_password')
+[[ $(web -o /dev/null -w '%{http_code}' -d csrf_token=wrong -d cleanup_action=all "$WEB/") == 403 ]] \
+  || fail "cleanup without a valid token"
+page '/?action=change_password' -d "csrf_token=$form_token" -d current_password=Smoke-test-pass1 \
+  -d new_password=Another-pass-1 -d confirm_password=Another-pass-1 | grep -qF 'successfully updated' \
+  || fail "password change"
+ok "password change and token checks"
+
+# Without the database the pages still answer, without details of the failure
+dc stop mysql >/dev/null 2>&1
+for path in / /login.php '/?action=change_password' /logout.php; do
+  answer=$(web -w '\n%{http_code}' "$WEB$path" || true)
+  ! grep -qE 'Stack trace|Fatal error|/var/www' <<<"$answer" || fail "details shown without database on $path"
+done
+ok "no details shown without the database"
+
+if [[ "$COVERAGE" == --coverage ]]; then
+  dc cp web-frontend:/coverage "$TMP/recordings" >/dev/null 2>&1
+  mkdir -p coverage
+  docker run --rm --user "$(id -u):$(id -g)" -v "$TMP/recordings:/recordings:ro" \
+    -v "$PWD/web-frontend/tests/coverage-clover.php:/clover.php:ro" --entrypoint php "$IMAGE_WEB:$APP_VERSION" \
+    -d auto_prepend_file= /clover.php /recordings /var/www/html "$PWD/web-frontend/web" > coverage/clover-e2e.xml
+  ok "coverage of $(grep -c '<file ' coverage/clover-e2e.xml) PHP files"
+fi
 
 dc exec -T web-frontend test ! -e /var/www/html/debug_helper.php || fail "debug helper in the image"
 ok "production image has no debug helper"

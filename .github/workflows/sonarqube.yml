@@ -1,4 +1,4 @@
-# SonarQube Cloud analysis, with the coverage of the PHPUnit tests.
+# SonarQube Cloud analysis, with the coverage of the PHPUnit tests and of the smoke test.
 name: SonarQube
 
 on:
@@ -30,6 +30,8 @@ jobs:
           fetch-depth: 0 # full history: better analysis of new code
       - name: Unit tests and coverage
         run: scripts/test.sh
+      - name: Coverage of the running stack
+        run: scripts/smoke-test.sh --coverage
       - name: Read version
         run: echo "APP_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
       - name: SonarQube Scan

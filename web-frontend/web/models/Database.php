@@ -39,48 +39,6 @@ class Database {
     }
 
     /**
-     * Log an error message
-     *
-     * @param string $message The error message
-     * @param array $context Optional context data
-     */
-    public function logError($message, $context = []) {
-        if (class_exists('Logger')) {
-            log_error($message, $context);
-        } else {
-            error_log("[ERROR] $message");
-        }
-    }
-
-    /**
-     * Log an info message
-     *
-     * @param string $message The info message
-     * @param array $context Optional context data
-     */
-    public function logInfo($message, $context = []) {
-        if (class_exists('Logger')) {
-            log_info($message, $context);
-        } elseif (defined('DEBUG_MODE') && DEBUG_MODE) {
-            error_log("[INFO] $message");
-        }
-    }
-
-    /**
-     * Log a debug message
-     *
-     * @param string $message The debug message
-     * @param array $context Optional context data
-     */
-    public function logDebug($message, $context = []) {
-        if (class_exists('Logger')) {
-            log_debug($message, $context);
-        } elseif (defined('DEBUG_MODE') && DEBUG_MODE) {
-            error_log("[DEBUG] $message");
-        }
-    }
-
-    /**
      * Get the singleton instance of the Database class
      *
      * @param array|null $config Application configuration array
