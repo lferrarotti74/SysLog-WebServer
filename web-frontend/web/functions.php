@@ -110,28 +110,23 @@ function formatTime(string $timestamp): string {
  */
 function parseFacilitySeverityFormat($line) {
     $line = trim($line);
-    if (empty($line)) {
-        return false;
-    }
-
     $short = '(\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})';
     $iso = '(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})';
     $names = '\s+([^.]+)\.([^\s]+)\s+';
     $withProgram = '([^:]+):\s*(.*)$/';
+    $entry = false;
 
     if (preg_match("/^$short$names$withProgram", $line, $m)) {
         $time = date(DATE_FORMAT, parseTimestampWithYear($m[1]));
-        return namedEntry($time, $m[2], $m[3], trim($m[4]), $m[5]);
-    }
-    if (preg_match("/^$short$names(.*)$/", $line, $m)) {
+        $entry = namedEntry($time, $m[2], $m[3], trim($m[4]), $m[5]);
+    } elseif (preg_match("/^$short$names(.*)$/", $line, $m)) {
         $time = date(DATE_FORMAT, parseTimestampWithYear($m[1]));
-        return namedEntry($time, $m[2], $m[3], 'imported', $m[4]);
-    }
-    if (preg_match("/^$iso$names$withProgram", $line, $m)) {
-        return namedEntry(formatTime($m[1]), $m[2], $m[3], trim($m[4]), $m[5]);
+        $entry = namedEntry($time, $m[2], $m[3], 'imported', $m[4]);
+    } elseif (preg_match("/^$iso$names$withProgram", $line, $m)) {
+        $entry = namedEntry(formatTime($m[1]), $m[2], $m[3], trim($m[4]), $m[5]);
     }
 
-    return false;
+    return $entry;
 }
 
 /** An entry for a line that names its facility and severity; unknown names give user.info */

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Docker Hub repository descriptions, published from `DOCKERHUB-server.md` and `DOCKERHUB-web.md`
 - Docker Scout scans of both images, on pull requests and weekly
 - PHPUnit tests with coverage in SonarQube Cloud (`scripts/test.sh`)
+- PR-Agent review of pull requests, with free OpenRouter models
 
 ### Changed
 - Simplified the functions SonarQube Cloud flagged and removed unused code
@@ -15,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Filtering by the `kern` facility or the `Emergency` severity showed every message
 - The chosen severity is shown as selected after filtering
 - Creating a user whose name or email is taken showed an error page instead of a message
+- PHP errors are logged and no longer shown in the web page
 
 ## [0.2.0] - 2026-12-19
 ### Added

@@ -1,0 +1,36 @@
+# PR-Agent settings (https://docs.pr-agent.ai). Read from the default branch (main).
+# Models are free OpenRouter ones; the endpoint and the key are set in .github/workflows/pr_agent.yml.
+
+[config]
+model = "openai/z-ai/glm-5.3:free"
+fallback_models = ["openai/nvidia/nemotron-3-ultra-550b-a55b:free"]
+# Not in PR-Agent's token table. Both models accept far more; this keeps requests small.
+custom_model_max_tokens = 128000
+
+[pr_reviewer]
+extra_instructions = """\
+This repository is a syslog server: an rsyslog container (UDP, TCP, TLS) storing into MySQL, and a
+PHP 8.4 web viewer (no framework), with shell scripts, PHPUnit tests and a Docker Compose stack.
+Review with these points in mind:
+- PHP: prepared statements for every value, output escaped with htmlspecialchars, CSRF token on every
+  state-changing request, role checks on admin actions. Log fields come from the network: treat them
+  as hostile.
+- rsyslog and MySQL: templates must escape log text; schema changes must work on an existing database.
+- Dockerfile and Compose: pinned base images, small layers, no debug files or secrets in images. The
+  images run as root on purpose.
+- Shell scripts (ShellCheck-style): quote variables, check for errors, no unsafe use of external values.
+- Tests (PHPUnit, scripts/smoke-test.sh): new behaviour should have a test that fails without it.
+- GitHub Actions: actions pinned to commit SHAs, least-privilege permissions, no untrusted input
+  used directly in run: steps, no pull_request_target with code checkout.
+- Multi-arch builds (amd64, arm64): no hard-coded arch names.
+Ignore pure formatting and style nits. Only report concrete problems, each with a short explanation.
+"""
+
+[ignore]
+glob = [
+    '**/*.lock',
+    'CHANGELOG.md',
+    'coverage/**',
+    '**/*.min.js',
+    '**/*.min.css',
+]
