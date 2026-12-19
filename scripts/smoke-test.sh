@@ -103,7 +103,7 @@ web -o /dev/null -d "csrf_token=$(token /login.php)" -d login=admin -d password=
 [[ $(where /) == *action=change_password ]] || fail "default password was not forced to change"
 ok "default password has to be changed"
 
-web -o /dev/null -d "csrf_token=$(token '/?action=change_password')" -d current_password=admin123 \
+web -o /dev/null -d "csrf_token=$(token "$PASSWORD_PAGE")" -d current_password=admin123 \
   -d new_password=Smoke-test-pass1 -d confirm_password=Smoke-test-pass1 "$WEB/?action=change_password"
 [[ $(where /) == 200* ]] || fail "dashboard not reachable after the password change"
 grep -q SMOKE-tls <<<"$(web "$WEB/")" || fail "dashboard does not show the received message"
@@ -119,6 +119,7 @@ ok "CA certificate download"
 
 # --- upload, export, cleanup and accounts ---
 USERS='/?action=manage_users'
+PASSWORD_PAGE='/?action=change_password'
 page() { local path=$1; shift; web -L "$WEB$path" "$@"; }
 has() { local text=$1 wanted=$2 problem=$3; grep -qF -- "$wanted" <<<"$text" || fail "$problem"; }
 
@@ -166,7 +167,7 @@ ok "user creation"
 
 change() {
   local current=$1 new=$2 confirm=$3
-  page '/?action=change_password' -d "csrf_token=$(token '/?action=change_password')" -d "current_password=$current" \
+  page "$PASSWORD_PAGE" -d "csrf_token=$(token "$PASSWORD_PAGE")" -d "current_password=$current" \
     -d "new_password=$new" -d "confirm_password=$confirm"
 }
 has "$(change '' x x)" 'All fields are required' "empty password form"
@@ -246,17 +247,17 @@ sign_in carol@example.org Carol-password1 >/dev/null
 ok "viewer is kept out of administration"
 
 jar=$admin_jar
-form_token=$(token '/?action=change_password')
+form_token=$(token "$PASSWORD_PAGE")
 [[ $(web -o /dev/null -w '%{http_code}' -d csrf_token=wrong -d cleanup_action=all "$WEB/") == 403 ]] \
   || fail "cleanup without a valid token"
-page '/?action=change_password' -d "csrf_token=$form_token" -d current_password=Smoke-test-pass1 \
+page "$PASSWORD_PAGE" -d "csrf_token=$form_token" -d current_password=Smoke-test-pass1 \
   -d new_password=Another-pass-1 -d confirm_password=Another-pass-1 | grep -qF 'successfully updated' \
   || fail "password change"
 ok "password change and token checks"
 
 # Without the database the pages still answer, without details of the failure
 dc stop mysql >/dev/null 2>&1
-for path in / /login.php '/?action=change_password' /logout.php; do
+for path in / /login.php "$PASSWORD_PAGE" /logout.php; do
   answer=$(web -w '\n%{http_code}' "$WEB$path" || true)
   ! grep -qE 'Stack trace|Fatal error|/var/www' <<<"$answer" || fail "details shown without database on $path"
 done
@@ -267,7 +268,7 @@ if [[ "$COVERAGE" == --coverage ]]; then
   mkdir -p coverage
   docker run --rm --user "$(id -u):$(id -g)" -v "$TMP/recordings:/recordings:ro" \
     -v "$PWD/web-frontend/tests/coverage-clover.php:/clover.php:ro" --entrypoint php "$IMAGE_WEB:$APP_VERSION" \
-    -d auto_prepend_file= /clover.php /recordings /var/www/html "$PWD/web-frontend/web" > coverage/clover-e2e.xml
+    -d auto_prepend_file='' /clover.php /recordings /var/www/html "$PWD/web-frontend/web" > coverage/clover-e2e.xml
   ok "coverage of $(grep -c '<file ' coverage/clover-e2e.xml) PHP files"
 fi
 
