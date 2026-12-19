@@ -10,7 +10,9 @@ WEB="http://127.0.0.1:${SMOKE_WEB_PORT:-18080}"
 TMP=$(mktemp -d)
 # Long on purpose: with the network name it exceeds 60 characters
 SENDER="smoke-$$-sender-with-a-long-name"
-export MYSQL_ROOT_PASSWORD="smoke-root-$RANDOM" MYSQL_USER=sysloguser MYSQL_PASSWORD="smoke-db-$RANDOM"
+MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)
+MYSQL_PASSWORD=$(openssl rand -hex 16)
+export MYSQL_ROOT_PASSWORD MYSQL_PASSWORD MYSQL_USER=sysloguser
 export MYSQL_DATABASE=syslog TZ=UTC SYSLOG_TLS_NAMES=""
 APP_VERSION=$(cat VERSION)
 export APP_VERSION
