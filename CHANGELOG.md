@@ -3,6 +3,8 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
+
+## [0.2.2] - 2026-12-19
 ### Fixed
 - The search form stays filled in after a search: it was emptied every time, so the fix listed in
   0.2.1 for the selected severity did not work
