@@ -95,19 +95,10 @@ class PasswordController extends BaseController {
             // Process form submission
             $currentPassword = $_POST['current_password'] ?? '';
             $newPassword = $_POST['new_password'] ?? '';
-            $confirmPassword = $_POST['confirm_password'] ?? '';
+            $error = $this->passwordProblem($currentPassword, $newPassword, $_POST['confirm_password'] ?? '');
 
-            // Validate input
-            if (empty($currentPassword) || empty($newPassword) || empty($confirmPassword)) {
-                $error = 'All fields are required';
-            } elseif ($newPassword !== $confirmPassword) {
-                $error = 'New passwords do not match';
-            } elseif (strlen($newPassword) < 8) {
-                $error = 'New password must be at least 8 characters long';
-            } elseif (($newPassword === Auth::DEFAULT_PASSWORD && !Auth::defaultPasswordAllowed()) || $newPassword === $currentPassword) {
-                $error = 'Choose a new password, different from the current and the default one';
-            } else {
-                // Attempt to change password
+            // Attempt to change password
+            if ($error === '') {
                 if ($this->auth->changePassword($currentPassword, $newPassword)) {
                     unset($_SESSION['must_change_password']);
                     $success = 'Password successfully updated';
@@ -122,5 +113,20 @@ class PasswordController extends BaseController {
 
         // Include the view
         require_once dirname(__DIR__) . self::FORM_VIEW;
+    }
+
+    /**
+     * What is wrong with the submitted passwords, or an empty string
+     */
+    private function passwordProblem($current, $new, $confirm): string {
+        $isDefault = $new === Auth::DEFAULT_PASSWORD && !Auth::defaultPasswordAllowed();
+
+        return match (true) {
+            empty($current) || empty($new) || empty($confirm) => 'All fields are required',
+            $new !== $confirm => 'New passwords do not match',
+            strlen($new) < 8 => 'New password must be at least 8 characters long',
+            $isDefault || $new === $current => 'Choose a new password, different from the current and the default one',
+            default => '',
+        };
     }
 }

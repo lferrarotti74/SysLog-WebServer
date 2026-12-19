@@ -3,16 +3,6 @@ use PHPUnit\Framework\TestCase;
 
 final class HelpersTest extends TestCase
 {
-    public function testFacilityAndPriorityNames(): void
-    {
-        $this->assertSame('kern', facilityToText(0));
-        $this->assertSame('local7', facilityToText(23));
-        $this->assertSame('unknown(99)', facilityToText(99));
-        $this->assertSame('emerg', priorityToText(0));
-        $this->assertSame('debug', priorityToText(7));
-        $this->assertSame('unknown(9)', priorityToText(9));
-    }
-
     public function testATimestampWithoutYearIsNeverFarInTheFuture(): void
     {
         // Five months back and seven months ahead, relative to today

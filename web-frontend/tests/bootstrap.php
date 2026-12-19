@@ -21,4 +21,6 @@ require_once "$web/models/SessionManager.php";
 require_once "$web/models/Auth.php";
 require_once "$web/models/LogModel.php";
 require_once "$web/controllers/LogController.php";
+require_once "$web/controllers/PasswordController.php";
+require_once "$web/controllers/UserController.php";
 require_once __DIR__ . '/FakeDatabase.php';

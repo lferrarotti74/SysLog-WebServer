@@ -144,113 +144,46 @@ class LogController extends BaseController {
 
         $file = $_FILES['logfile'];
         $uploadConfig = $this->config['upload'];
-
-        // Validate file size
-        if ($file['size'] > $uploadConfig['max_size']) {
-            return ['success' => false, 'message' => 'File is too large. Maximum size is ' .
-                ($uploadConfig['max_size'] / 1024 / 1024) . 'MB'];
-        }
-
-        // Debug upload configuration
         $this->debug('Upload config', $uploadConfig);
         $this->debug('File information', $file);
 
-        // Validate file type using extension instead of mime_content_type
-        $fileExtension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $this->debug('File extension', $fileExtension);
+        $problem = $this->uploadProblem($file, $uploadConfig);
+        return $problem === '' ? $this->importFile($file) : ['success' => false, 'message' => $problem];
+    }
 
-        if (!in_array($fileExtension, $uploadConfig['allowed_extensions'])) {
-            return ['success' => false, 'message' => 'Invalid file extension. Allowed extensions are: ' .
-                implode(', ', $uploadConfig['allowed_extensions'])];
+    /**
+     * Why the file cannot be imported, or an empty string
+     */
+    private function uploadProblem(array $file, array $uploadConfig): string {
+        if ($file['size'] > $uploadConfig['max_size']) {
+            return 'File is too large. Maximum size is ' . ($uploadConfig['max_size'] / 1024 / 1024) . 'MB';
         }
 
-        // Process the file
+        // Validate file type using extension instead of mime_content_type
+        $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        if (!in_array($extension, $uploadConfig['allowed_extensions'])) {
+            return 'Invalid file extension. Allowed extensions are: ' . implode(', ', $uploadConfig['allowed_extensions']);
+        }
+        return '';
+    }
+
+    /**
+     * Import every line of the uploaded file, in one transaction per batch
+     */
+    private function importFile(array $file): array {
         try {
-            $content = file_get_contents($file['tmp_name']);
-            $lines = explode("\n", $content);
-            $this->debug('File content lines count', count($lines));
-            $insertCount = 0;
-            $skippedCount = 0;
+            $lines = explode("\n", file_get_contents($file['tmp_name']));
             $totalLines = count($lines);
+            $this->debug('File content lines count', $totalLines);
 
-            // Start a transaction for batch processing
             $this->logModel->autocommit(false);
-
-            $entries = [];
-            $batchSize = 100; // Process in batches of 100 entries
-            $batchCount = 0;
-
-            foreach ($lines as $lineNum => $line) {
-                if (empty(trim($line))) {
-                    continue;
-                }
-
-                // Use the enhanced parseSyslogLine function from functions.php
-                $parsed = parseSyslogLine($line);
-
-                if ($parsed) {
-                    // Import time, or the original one if asked (device time when the file has none)
-                    $receivedAt = !empty($_POST['keep_original_times'])
-                        ? ($parsed['received'] ?? $parsed['timestamp'])
-                        : date('Y-m-d H:i:s');
-                    $deviceReportedTime = $parsed['timestamp']; // Original timestamp from the log entry
-
-                    if (defined('DEBUG_MODE') && DEBUG_MODE) {
-                        $this->debug('LogController::handleUpload timestamp comparison', [
-                            'line_num' => $lineNum + 1,
-                            'raw_line' => $line,
-                            'received_at' => $receivedAt,
-                            'device_reported_time' => $deviceReportedTime,
-                            'time_difference' => strtotime($receivedAt) - strtotime($deviceReportedTime)
-                        ]);
-                    }
-
-                    $entries[] = [
-                        'ReceivedAt' => $receivedAt,
-                        'DeviceReportedTime' => $deviceReportedTime,
-                        'Facility' => $parsed['facility'],
-                        'Priority' => $parsed['priority'],
-                        'FromHost' => $parsed['hostname'],
-                        'SysLogTag' => $parsed['tag'],
-                        'Message' => $parsed['message'],
-                        'RawMessage' => $line
-                    ];
-
-                    $batchCount++;
-
-                    // Process in batches to avoid memory issues
-                    if ($batchCount >= $batchSize) {
-                        $result = $this->logModel->insertLogEntries($entries);
-                        $insertCount += $result['success'];
-                        $skippedCount += $result['errors'];
-
-                        // Commit batch and start new transaction
-                        $this->logModel->commit();
-                        $this->logModel->autocommit(false);
-
-                        // Reset for next batch
-                        $entries = [];
-                        $batchCount = 0;
-                    }
-                } else {
-                    $skippedCount++;
-                }
-            }
-
-            // Process final batch if any entries remain
-            if (!empty($entries)) {
-                $result = $this->logModel->insertLogEntries($entries);
-                $insertCount += $result['success'];
-                $skippedCount += $result['errors'];
-            }
-
-            // Commit final transaction
+            [$inserted, $skipped] = $this->importLines($lines);
             $this->logModel->commit();
             $this->logModel->autocommit(true);
 
             return [
                 'success' => true,
-                'message' => "Successfully processed $insertCount log entries. Skipped: $skippedCount entries from $totalLines total lines."
+                'message' => "Successfully processed $inserted log entries. Skipped: $skipped entries from $totalLines total lines."
             ];
 
         } catch (Exception $e) {
@@ -268,6 +201,69 @@ class LogController extends BaseController {
                 'message' => 'Error processing log file: ' . $e->getMessage()
             ];
         }
+    }
+
+    /**
+     * Parse and store the lines in batches, to avoid memory issues
+     *
+     * @return array Numbers of inserted and skipped lines
+     */
+    private function importLines(array $lines): array {
+        $batchSize = 100;
+        $inserted = 0;
+        $skipped = 0;
+        $entries = [];
+
+        foreach ($lines as $line) {
+            if (empty(trim($line))) {
+                continue;
+            }
+
+            $parsed = parseSyslogLine($line);
+            if (!$parsed) {
+                $skipped++;
+                continue;
+            }
+            $entries[] = $this->toEntry($parsed, $line);
+
+            if (count($entries) >= $batchSize) {
+                $result = $this->logModel->insertLogEntries($entries);
+                $inserted += $result['success'];
+                $skipped += $result['errors'];
+                $entries = [];
+
+                // Commit batch and start new transaction
+                $this->logModel->commit();
+                $this->logModel->autocommit(false);
+            }
+        }
+
+        // Process final batch if any entries remain
+        if (!empty($entries)) {
+            $result = $this->logModel->insertLogEntries($entries);
+            $inserted += $result['success'];
+            $skipped += $result['errors'];
+        }
+
+        return [$inserted, $skipped];
+    }
+
+    private function toEntry(array $parsed, string $line): array {
+        // Import time, or the original one if asked (device time when the file has none)
+        $receivedAt = !empty($_POST['keep_original_times'])
+            ? ($parsed['received'] ?? $parsed['timestamp'])
+            : date('Y-m-d H:i:s');
+
+        return [
+            'ReceivedAt' => $receivedAt,
+            'DeviceReportedTime' => $parsed['timestamp'], // Original timestamp from the log entry
+            'Facility' => $parsed['facility'],
+            'Priority' => $parsed['priority'],
+            'FromHost' => $parsed['hostname'],
+            'SysLogTag' => $parsed['tag'],
+            'Message' => $parsed['message'],
+            'RawMessage' => $line
+        ];
     }
 
     /**
@@ -292,25 +288,39 @@ class LogController extends BaseController {
         }
         $this->logModel->exportLogs($filters, function ($row) use ($format, $out) {
             if ($format === 'csv') {
-                $cells = [$row['ReceivedAt'], $row['DeviceReportedTime'], $row['FacilityName'],
-                          $row['SeverityName'], $row['FromHost'], $row['ProgramName'], $row['Message']];
-                // Log text comes from the network: stop spreadsheets reading it as a formula
-                $cells = array_map(fn($c) => preg_match('/^\s*[=+\-@]/', (string)$c) ? "'" . $c : $c, $cells);
-                fputcsv($out, $cells, ',', '"', '');
-                return;
+                fputcsv($out, $this->csvCells($row), ',', '"', '');
+            } else {
+                fwrite($out, $this->syslogLine($row));
             }
-            $token = fn($v) => preg_replace('/\s+/', '_', trim((string)$v)) ?: '-';
-            $message = trim(preg_replace('/[\r\n]+/', ' ', (string)$row['Message']));
-            fwrite($out, sprintf("<%d>1 %s %s %s - %s - %s\n",
-                (int)$row['Facility'] * 8 + (int)$row['Priority'],
-                date('c', strtotime($row['DeviceReportedTime'] ?? $row['ReceivedAt'])),
-                $token($row['FromHost']),
-                $token(rtrim((string)$row['SysLogTag'], ': ')),
-                $row['ReceivedAt'] ? date('c', strtotime($row['ReceivedAt'])) : '-',
-                $message === '' ? '-' : $message));
         });
         fclose($out);
         exit;
+    }
+
+    /**
+     * The CSV cells of an entry
+     */
+    private function csvCells(array $row): array {
+        $cells = [$row['ReceivedAt'], $row['DeviceReportedTime'], $row['FacilityName'],
+                  $row['SeverityName'], $row['FromHost'], $row['ProgramName'], $row['Message']];
+        // Log text comes from the network: stop spreadsheets reading it as a formula
+        return array_map(fn($c) => preg_match('/^\s*[=+\-@]/', (string)$c) ? "'" . $c : $c, $cells);
+    }
+
+    /**
+     * An entry as an RFC5424 line
+     */
+    private function syslogLine(array $row): string {
+        $token = fn($v) => preg_replace('/\s+/', '_', trim((string)$v)) ?: '-';
+        $message = trim(preg_replace('/[\r\n]+/', ' ', (string)$row['Message']));
+
+        return sprintf("<%d>1 %s %s %s - %s - %s\n",
+            (int)$row['Facility'] * 8 + (int)$row['Priority'],
+            date('c', strtotime($row['DeviceReportedTime'] ?? $row['ReceivedAt'])),
+            $token($row['FromHost']),
+            $token(rtrim((string)$row['SysLogTag'], ': ')),
+            $row['ReceivedAt'] ? date('c', strtotime($row['ReceivedAt'])) : '-',
+            $message === '' ? '-' : $message);
     }
 
     /**
@@ -341,34 +351,20 @@ class LogController extends BaseController {
     private function getValidatedFilters() {
         $filters = [];
 
-        // Search filter
-        $search = isset($_GET['search']) ? trim($_GET['search']) : '';
-        if (!empty($search)) {
-            $filters['search'] = substr($search, 0, 255);
+        // Text filters, cut to their maximum length
+        foreach (['search' => 255, 'program' => 100, 'host' => 100] as $name => $length) {
+            $value = trim($_GET[$name] ?? '');
+            if (!empty($value)) {
+                $filters[$name] = substr($value, 0, $length);
+            }
         }
 
-        // Facility filter: 0 (kern) is a value, the empty string means all
-        $facilityFilter = is_numeric($_GET['facility'] ?? null) ? (int)$_GET['facility'] : -1;
-        if ($facilityFilter >= 0 && $facilityFilter <= 23) {
-            $filters['facility'] = $facilityFilter;
-        }
-
-        // Level filter
-        $levelFilter = is_numeric($_GET['level'] ?? null) ? (int)$_GET['level'] : -1;
-        if ($levelFilter >= 0 && $levelFilter <= 7) {
-            $filters['level'] = $levelFilter; // Changed from 'severity' to 'level' to match LogModel
-        }
-
-        // Program filter
-        $programFilter = isset($_GET['program']) ? trim($_GET['program']) : '';
-        if (!empty($programFilter)) {
-            $filters['program'] = substr($programFilter, 0, 100);
-        }
-
-        // Host filter
-        $hostFilter = isset($_GET['host']) ? trim($_GET['host']) : '';
-        if (!empty($hostFilter)) {
-            $filters['host'] = substr($hostFilter, 0, 100);
+        // Numeric filters: 0 (kern, emergency) is a value, the empty string means all
+        foreach (['facility' => 23, 'level' => 7] as $name => $max) {
+            $value = is_numeric($_GET[$name] ?? null) ? (int)$_GET[$name] : -1;
+            if ($value >= 0 && $value <= $max) {
+                $filters[$name] = $value;
+            }
         }
 
         if (!empty($_GET['duplicates'])) {
@@ -376,25 +372,25 @@ class LogController extends BaseController {
         }
 
         // Date filters
-        if (isset($_GET['date_from']) && !empty($_GET['date_from'])) {
-            $filters['date_from'] = $_GET['date_from'];
-        }
-
-        if (isset($_GET['date_to']) && !empty($_GET['date_to'])) {
-            $filters['date_to'] = $_GET['date_to'];
+        foreach (['date_from', 'date_to'] as $name) {
+            if (!empty($_GET[$name])) {
+                $filters[$name] = $_GET[$name];
+            }
         }
 
         // Sort field and order
-        $allowedSortFields = ['ReceivedAt', 'DeviceReportedTime'];
-        $filters['sort_field'] = isset($_GET['sort_field']) && in_array($_GET['sort_field'], $allowedSortFields)
-            ? $_GET['sort_field']
-            : 'DeviceReportedTime';
-
-        $filters['sort'] = isset($_GET['sort']) && in_array($_GET['sort'], ['asc', 'desc'])
-            ? $_GET['sort']
-            : 'desc';
+        $filters['sort_field'] = $this->allowedValue('sort_field', ['DeviceReportedTime', 'ReceivedAt']);
+        $filters['sort'] = $this->allowedValue('sort', ['desc', 'asc']);
 
         $this->debug('Validated filters', $filters);
         return $filters;
+    }
+
+    /**
+     * The request parameter if it is one of the allowed values, otherwise the first of them
+     */
+    private function allowedValue(string $name, array $allowed): string {
+        $value = $_GET[$name] ?? null;
+        return in_array($value, $allowed, true) ? $value : $allowed[0];
     }
 }

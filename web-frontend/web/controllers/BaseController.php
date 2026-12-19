@@ -11,7 +11,6 @@ require_once dirname(__DIR__) . '/models/SessionManager.php';
  * All other controllers should extend this class.
  */
 class BaseController {
-    const DATA_SEPARATOR = " | Data: ";
     /**
      * @var Database Database connection instance
      */
@@ -90,49 +89,7 @@ class BaseController {
      * @param mixed $data Optional data to include in the log
      */
     protected function debug($message, $data = null) {
-        // Use the new Logger if available
-        if (class_exists('Logger')) {
-            log_debug($message, $data !== null ? ['data' => $data] : []);
-            return;
-        }
-
-        // Legacy fallback if Logger is not available
-        $timestamp = date('Y-m-d H:i:s');
-        $debugInfo = "[$timestamp] DEBUG: $message";
-
-        if ($data !== null) {
-            $debugInfo .= self::DATA_SEPARATOR . print_r($data, true);
-        }
-
-        // One entry per line: request data must not be able to forge entries
-        error_log(preg_replace('/[[:cntrl:]]+/', ' ', $debugInfo));
-
-        // Use debug_log function if available
-        if (function_exists('debug_log') && defined('DEBUG_MODE') && DEBUG_MODE) {
-            debug_log($data, $message);
-        }
-        // Fallback to direct output if debug_log not available
-        elseif (defined('DEBUG_MODE') && DEBUG_MODE) {
-            // Store in session for debug panel display
-            if (!isset($_SESSION['debug_logs'])) {
-                $_SESSION['debug_logs'] = [];
-            }
-            $_SESSION['debug_logs'][] = [
-                'timestamp' => $timestamp,
-                'message' => $message,
-                'data' => $data
-            ];
-
-            // Only output directly if not in an AJAX request
-            if (!isset($_SERVER['HTTP_X_REQUESTED_WITH']) || $_SERVER['HTTP_X_REQUESTED_WITH'] !== 'XMLHttpRequest') {
-                echo "<div style='background:#f0f0f0;border:1px solid #ccc;padding:10px;margin:5px;'>";
-                echo "<strong>DEBUG:</strong> " . htmlspecialchars($message);
-                if ($data) {
-                    echo "<pre>" . htmlspecialchars(print_r($data, true)) . "</pre>";
-                }
-                echo "</div>";
-            }
-        }
+        log_debug($message, $data !== null ? ['data' => $data] : []);
     }
 
     /**
@@ -142,11 +99,7 @@ class BaseController {
      * @param mixed $data Optional data to include in the log
      */
     protected function info($message, $data = null) {
-        if (class_exists('Logger')) {
-            log_info($message, $data !== null ? ['data' => $data] : []);
-        } else {
-            error_log("[INFO] $message" . ($data !== null ? self::DATA_SEPARATOR . print_r($data, true) : ''));
-        }
+        log_info($message, $data !== null ? ['data' => $data] : []);
     }
 
     /**
@@ -156,11 +109,7 @@ class BaseController {
      * @param mixed $data Optional data to include in the log
      */
     protected function warning($message, $data = null) {
-        if (class_exists('Logger')) {
-            log_warning($message, $data !== null ? ['data' => $data] : []);
-        } else {
-            error_log("[WARNING] $message" . ($data !== null ? self::DATA_SEPARATOR . print_r($data, true) : ''));
-        }
+        log_warning($message, $data !== null ? ['data' => $data] : []);
     }
 
     /**
@@ -170,10 +119,6 @@ class BaseController {
      * @param mixed $data Optional data to include in the log
      */
     protected function error($message, $data = null) {
-        if (class_exists('Logger')) {
-            log_error($message, $data !== null ? ['data' => $data] : []);
-        } else {
-            error_log("[ERROR] $message" . ($data !== null ? self::DATA_SEPARATOR . print_r($data, true) : ''));
-        }
+        log_error($message, $data !== null ? ['data' => $data] : []);
     }
 }

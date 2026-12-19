@@ -12,6 +12,19 @@ class LogModel {
     const LOG_ERROR = 'LogModel::getFilteredLogs error';
     const NO_ENTRIES = 'No entries';
     const DATE_FORMAT = 'Y-m-d H:i:s';
+    // Cleanup choices that delete by condition: the condition, then what the message calls the entries
+    private const CLEANUPS = [
+        'older_7d' => ['DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 1 WEEK)', 'records older than 1 week'],
+        'older_14d' => ['DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 2 WEEK)', 'records older than 2 weeks'],
+        'older_30d' => ['DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 1 MONTH)', 'records older than 1 month'],
+        'older_90d' => ['DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 3 MONTH)', 'records older than 3 months'],
+        'older_180d' => ['DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 6 MONTH)', 'records older than 6 months'],
+        'severity_debug' => ['Priority = 7', 'debug-level records', 'debug records'],
+    ];
+    private const CLEANUP_ALIASES = [
+        '1week' => 'older_7d', '2weeks' => 'older_14d', '1month' => 'older_30d',
+        '3months' => 'older_90d', '6months' => 'older_180d', 'debug' => 'severity_debug',
+    ];
     // Two entries are duplicates when they are the same event: same device time, host, program,
     // facility, severity and message. "Received At" is ignored because an import changes it.
     private const DUPLICATE_KEY = "DeviceReportedTime, FromHost, ProgramName, Facility, Priority, "
@@ -156,105 +169,28 @@ class LogModel {
      * @return string Message indicating the result of the cleanup operation
      */
     public function handleDataCleanup($action) {
-        $message = '';
+        $action = self::CLEANUP_ALIASES[$action] ?? $action;
 
         try {
-            switch ($action) {
-                case 'older_7d':
-                case '1week':
-                    $stmt = $this->db->prepare("DELETE FROM SystemEvents WHERE DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 1 WEEK)");
-                    if ($stmt && $stmt->execute()) {
-                        $affected = $stmt->affected_rows;
-                        $message = "✅ Deleted $affected records older than 1 week";
-                    } else {
-                        $message = "❌ Failed to delete records older than 1 week";
-                    }
-                    break;
-
-                case 'older_14d':
-                case '2weeks':
-                    $stmt = $this->db->prepare("DELETE FROM SystemEvents WHERE DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 2 WEEK)");
-                    if ($stmt && $stmt->execute()) {
-                        $affected = $stmt->affected_rows;
-                        $message = "✅ Deleted $affected records older than 2 weeks";
-                    } else {
-                        $message = "❌ Failed to delete records older than 2 weeks";
-                    }
-                    break;
-
-                case 'older_30d':
-                case '1month':
-                    $stmt = $this->db->prepare("DELETE FROM SystemEvents WHERE DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 1 MONTH)");
-                    if ($stmt && $stmt->execute()) {
-                        $affected = $stmt->affected_rows;
-                        $message = "✅ Deleted $affected records older than 1 month";
-                    } else {
-                        $message = "❌ Failed to delete records older than 1 month";
-                    }
-                    break;
-
-                case 'older_90d':
-                case '3months':
-                    $stmt = $this->db->prepare("DELETE FROM SystemEvents WHERE DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 3 MONTH)");
-                    if ($stmt && $stmt->execute()) {
-                        $affected = $stmt->affected_rows;
-                        $message = "✅ Deleted $affected records older than 3 months";
-                    } else {
-                        $message = "❌ Failed to delete records older than 3 months";
-                    }
-                    break;
-
-                case 'older_180d':
-                case '6months':
-                    $stmt = $this->db->prepare("DELETE FROM SystemEvents WHERE DeviceReportedTime < DATE_SUB(NOW(), INTERVAL 6 MONTH)");
-                    if ($stmt && $stmt->execute()) {
-                        $affected = $stmt->affected_rows;
-                        $message = "✅ Deleted $affected records older than 6 months";
-                    } else {
-                        $message = "❌ Failed to delete records older than 6 months";
-                    }
-                    break;
-
-                case 'duplicates':
-                    // Keep the first copy of each event
-                    $stmt = $this->db->prepare("DELETE FROM SystemEvents WHERE ID IN (SELECT ID FROM (SELECT ID, "
-                        . "ROW_NUMBER() OVER (PARTITION BY " . self::DUPLICATE_KEY . " ORDER BY ID) AS copy "
-                        . "FROM SystemEvents) AS d WHERE copy > 1)");
-                    if ($stmt && $stmt->execute()) {
-                        $affected = $stmt->affected_rows;
-                        $message = "✅ Deleted $affected duplicate records";
-                    } else {
-                        $message = "❌ Failed to delete duplicate records";
-                    }
-                    break;
-
-
-                case 'severity_debug':
-                case 'debug':
-                    // Remove debug level messages (severity 7)
-                    $stmt = $this->db->prepare("DELETE FROM SystemEvents WHERE Priority = 7");
-                    if ($stmt && $stmt->execute()) {
-                        $affected = $stmt->affected_rows;
-                        $message = "✅ Deleted $affected debug-level records";
-                    } else {
-                        $message = "❌ Failed to delete debug records";
-                    }
-                    break;
-
-                case 'all':
-                    if ($this->db->query("TRUNCATE TABLE SystemEvents")) {
-                        $message = "✅ All syslog data has been deleted";
-                    } else {
-                        $message = "❌ Failed to clear all data";
-                    }
-                    break;
-
-                default:
-                    $message = "❌ Unknown cleanup action: $action";
+            if ($action === 'all') {
+                return $this->db->query("TRUNCATE TABLE SystemEvents")
+                    ? "✅ All syslog data has been deleted"
+                    : "❌ Failed to clear all data";
             }
 
-            // Auto-optimize table after cleanup (except for 'all' which truncates)
-            if ($action !== 'all' && strpos($message, '✅') === 0) {
+            if ($action === 'duplicates') {
+                // Keep the first copy of each event
+                $message = $this->deleteWhere("ID IN (SELECT ID FROM (SELECT ID, "
+                    . "ROW_NUMBER() OVER (PARTITION BY " . self::DUPLICATE_KEY . " ORDER BY ID) AS copy "
+                    . "FROM SystemEvents) AS d WHERE copy > 1)", 'duplicate records');
+            } elseif (isset(self::CLEANUPS[$action])) {
+                $message = $this->deleteWhere(...self::CLEANUPS[$action]);
+            } else {
+                $message = "❌ Unknown cleanup action: $action";
+            }
+
+            // Auto-optimize table after cleanup
+            if (str_starts_with($message, '✅')) {
                 $this->db->query("OPTIMIZE TABLE SystemEvents");
             }
 
@@ -264,6 +200,17 @@ class LogModel {
         }
 
         return $message;
+    }
+
+    /**
+     * Delete the entries matching a condition and say how many they were
+     */
+    private function deleteWhere(string $condition, string $entries, ?string $entriesOnFailure = null): string {
+        $stmt = $this->db->prepare("DELETE FROM SystemEvents WHERE $condition");
+        if ($stmt && $stmt->execute()) {
+            return "✅ Deleted {$stmt->affected_rows} $entries";
+        }
+        return "❌ Failed to delete " . ($entriesOnFailure ?? $entries);
     }
 
     /**
@@ -368,135 +315,19 @@ class LogModel {
      * @return array Associative array containing logs, total count, page info, and pagination details
      */
     public function getFilteredLogs($filters = [], $page = 1, $perPage = 50, $sortOrder = 'DESC') {
-        // Debug the input parameters
-        if (defined('DEBUG_MODE') && DEBUG_MODE) {
-            debug_log([
-                'filters' => $filters,
-                'page' => $page,
-                'perPage' => $perPage,
-                'sortOrder' => $sortOrder
-            ], 'LogModel::getFilteredLogs parameters');
-        }
+        $this->trace(['filters' => $filters, 'page' => $page, 'perPage' => $perPage, 'sortOrder' => $sortOrder],
+            'parameters');
 
         // Build the query
         [$where, $params] = $this->buildWhere($filters);
-        $query = "SELECT SQL_CALC_FOUND_ROWS * FROM SystemEvents WHERE 1=1" . $where;
+        $query = "SELECT SQL_CALC_FOUND_ROWS * FROM SystemEvents WHERE 1=1" . $where
+            . $this->orderBy($filters, $sortOrder) . " LIMIT ?, ?";
 
-        // Add sorting
-        // Column names cannot be bound as parameters: only these two can reach the query
-        $sortField = ($filters['sort_field'] ?? '') === 'ReceivedAt' ? 'ReceivedAt' : 'DeviceReportedTime';
-        $query .= " ORDER BY " . $sortField . " " . ($sortOrder === 'asc' ? 'ASC' : 'DESC');
+        $totalRows = $this->countLogs($where, $params);
+        $logs = $this->fetchLogs($query, array_merge($params, [($page - 1) * $perPage, $perPage]));
 
-        if (!empty($filters['duplicates'])) {
-            $query .= ", FromHost, ProgramName, Message, ID";
-        }
-
-        // Add pagination
-        $offset = ($page - 1) * $perPage;
-        $query .= " LIMIT ?, ?";
-        $params[] = $offset;
-        $params[] = $perPage;
-
-        // Debug the final query
-        if (defined('DEBUG_MODE') && DEBUG_MODE) {
-            debug_log([
-                'query' => $query,
-                'params' => $params
-            ], 'LogModel::getFilteredLogs query');
-        }
-
-        // Get total count
-        $countQuery = "SELECT COUNT(*) as total FROM SystemEvents WHERE 1=1" . $where;
-
-        // Debug the count query
-        if (defined('DEBUG_MODE') && DEBUG_MODE) {
-            debug_log([
-                'countQuery' => $countQuery,
-                'params' => $params
-            ], 'LogModel::getFilteredLogs count query');
-        }
-
-        $totalRows = 0;
-        $countParams = array_slice($params, 0, count($params) - 2); // Remove LIMIT parameters
-
-        try {
-            if (!empty($countParams)) {
-                $countStmt = $this->db->prepare($countQuery);
-
-                if ($countStmt) {
-                    // Prepare types string
-                    $types = str_repeat('s', count($countParams)); // Default all to string
-
-                    // Bind parameters
-                    $bindParams = array($types);
-                    foreach ($countParams as $key => $value) {
-                        $bindParams[] = &$countParams[$key]; // Pass by reference
-                    }
-
-                    call_user_func_array(array($countStmt, 'bind_param'), $bindParams);
-                    $countStmt->execute();
-                    $result = $countStmt->get_result();
-
-                    if ($row = $result->fetch_assoc()) {
-                        $totalRows = (int)$row['total'];
-                    }
-                    $countStmt->close();
-                } else {
-                    debug_log("Failed to prepare count statement: " . $this->db->error, self::LOG_ERROR);
-                }
-            } else {
-                $result = $this->db->query($countQuery);
-                if ($result && $row = $result->fetch_assoc()) {
-                    $totalRows = (int)$row['total'];
-                }
-            }
-        } catch (Exception $e) {
-            debug_log("Exception in count query: " . $e->getMessage(), self::LOG_ERROR);
-        }
-
-        // Debug the total rows
-        if (defined('DEBUG_MODE') && DEBUG_MODE) {
-            debug_log(['totalRows' => $totalRows], 'LogModel::getFilteredLogs count result');
-        }
-
-        $logs = [];
-
-        try {
-            // Prepare statement
-            $stmt = $this->db->prepare($query);
-
-            if ($stmt) {
-                // Prepare types string
-                $types = str_repeat('s', count($params)); // Default all to string
-
-                // Bind parameters
-                $bindParams = array($types);
-                foreach ($params as $key => $value) {
-                    $bindParams[] = &$params[$key]; // Pass by reference
-                }
-
-                call_user_func_array(array($stmt, 'bind_param'), $bindParams);
-                $stmt->execute();
-                $result = $stmt->get_result();
-
-                while ($row = $result->fetch_assoc()) {
-                    $logs[] = $row;
-                }
-                $stmt->close();
-            } else {
-                debug_log("Failed to prepare main query statement: " . $this->db->error, self::LOG_ERROR);
-            }
-        } catch (Exception $e) {
-            debug_log("Exception in main query: " . $e->getMessage(), self::LOG_ERROR);
-        }
-
-        // Debug the results
-        if (defined('DEBUG_MODE') && DEBUG_MODE) {
-            debug_log([
-                'logsCount' => count($logs),
-                'firstLog' => !empty($logs) ? $logs[0] : null
-            ], 'LogModel::getFilteredLogs results');
-        }
+        $this->trace(['totalRows' => $totalRows, 'logsCount' => count($logs), 'firstLog' => $logs[0] ?? null],
+            'results');
 
         return [
             'logs' => $logs,
@@ -505,6 +336,60 @@ class LogModel {
             'perPage' => $perPage,
             'totalPages' => ceil($totalRows / $perPage)
         ];
+    }
+
+    private function orderBy(array $filters, $sortOrder): string {
+        // Column names cannot be bound as parameters: only these two can reach the query
+        $sortField = ($filters['sort_field'] ?? '') === 'ReceivedAt' ? 'ReceivedAt' : 'DeviceReportedTime';
+        $order = " ORDER BY " . $sortField . " " . ($sortOrder === 'asc' ? 'ASC' : 'DESC');
+
+        // Keep the copies of an event together
+        return empty($filters['duplicates']) ? $order : $order . ", FromHost, ProgramName, Message, ID";
+    }
+
+    /**
+     * Number of entries matching the conditions, 0 if they cannot be counted
+     */
+    private function countLogs(string $where, array $params): int {
+        $rows = $this->fetchLogs("SELECT COUNT(*) as total FROM SystemEvents WHERE 1=1" . $where, $params);
+        return (int)($rows[0]['total'] ?? 0);
+    }
+
+    /**
+     * The rows of a query, or none if it fails
+     */
+    private function fetchLogs(string $query, array $params): array {
+        $this->trace(['query' => $query, 'params' => $params], 'query');
+        $rows = [];
+
+        try {
+            $stmt = $this->db->prepare($query);
+            if (!$stmt) {
+                debug_log("Failed to prepare statement: " . $this->db->error, self::LOG_ERROR);
+                return $rows;
+            }
+
+            if ($params) {
+                $stmt->bind_param(str_repeat('s', count($params)), ...$params);
+            }
+            $stmt->execute();
+            $result = $stmt->get_result();
+
+            while ($row = $result->fetch_assoc()) {
+                $rows[] = $row;
+            }
+            $stmt->close();
+        } catch (Exception $e) {
+            debug_log("Exception in query: " . $e->getMessage(), self::LOG_ERROR);
+        }
+
+        return $rows;
+    }
+
+    private function trace(array $data, string $what): void {
+        if (defined('DEBUG_MODE') && DEBUG_MODE) {
+            debug_log($data, "LogModel::getFilteredLogs $what");
+        }
     }
 
     /**
@@ -576,38 +461,6 @@ class LogModel {
         $stmt->close();
 
         return ['success' => $success, 'errors' => $errors];
-    }
-
-    /**
-     * Handle duplicate messages - merge or update existing entries
-     *
-     * Updates an existing log entry with the same message hash by incrementing
-     * the duplicate count and updating the timestamp if newer.
-     *
-     * @param string $messageHash The hash of the message to check for duplicates
-     * @param array $newEntry The new log entry data
-     * @return bool True if a duplicate was found and updated, false otherwise
-     */
-    public function handleDuplicateMessage($messageHash, $newEntry) {
-        $stmt = $this->db->prepare("
-            UPDATE SystemEvents
-            SET DuplicateCount = DuplicateCount + 1,
-                ReceivedAt = GREATEST(ReceivedAt, ?)
-            WHERE MessageHash = ?
-        ");
-
-        if ($stmt) {
-            $stmt->bind_param("ss",
-                $newEntry['ReceivedAt'] ?? date(self::DATE_FORMAT),
-                $messageHash
-            );
-            $stmt->execute();
-            $affected = $stmt->affected_rows;
-            $stmt->close();
-            return $affected > 0;
-        }
-
-        return false;
     }
 
     /**
@@ -693,101 +546,4 @@ class LogModel {
         return $hosts;
     }
 
-    /**
-     * Insert a single log entry into the database
-     *
-     * Parses a raw log line and inserts it into the database.
-     *
-     * @param string $logLine The raw log line to parse and insert
-     * @param bool $useFacilitySeverityParser Whether to use facility.severity format parser
-     * @return bool True on success, false on failure
-     */
-    public function insertLogEntry($logLine, $useFacilitySeverityParser = false) {
-        // Default values
-        $receivedAt = date(self::DATE_FORMAT); // Current time when log is received
-        $deviceReportedTime = date(self::DATE_FORMAT); // Will be overridden if timestamp is parsed
-        $facility = 1; // Default facility (user-level messages)
-        $priority = 6; // Default severity (info)
-        $fromHost = 'localhost';
-        $message = $logLine;
-        $sysLogTag = '';
-        $rawMessage = $logLine;
-
-        if ($useFacilitySeverityParser) {
-            // Attempt to parse with facility.severity format
-            // Example: "May 30 18:34:25 hostname facility.severity program: message"
-            $pattern = '/^(\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+([^\s]+)\s+([^\s]+)\.([^\s]+)\s+([^:]+):\s*(.*)$/';
-            if (preg_match($pattern, $logLine, $matches)) {
-                $deviceReportedTime = date(self::DATE_FORMAT, strtotime($matches[1])); // Original timestamp from log
-                $fromHost = $matches[2];
-                $facility = $this->getFacilityCode($matches[3]);
-                $priority = $this->getSeverityCode($matches[4]);
-                $sysLogTag = $matches[5];
-                $message = $matches[6];
-            } else {
-                // Fallback for logs without program name: "May 30 18:34:25 hostname facility.severity message"
-                $fallbackPattern = '/^(\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+([^\s]+)\s+([^\s]+)\.([^\s]+)\s*(.*)$/';
-                if (preg_match($fallbackPattern, $logLine, $matches)) {
-                    $deviceReportedTime = date(self::DATE_FORMAT, strtotime($matches[1])); // Original timestamp from log
-                    $fromHost = $matches[2];
-                    $facility = $this->getFacilityCode($matches[3]);
-                    $priority = $this->getSeverityCode($matches[4]);
-                    $message = $matches[5];
-                }
-            }
-        }
-
-        $stmt = $this->db->prepare("INSERT INTO SystemEvents
-            (ReceivedAt, DeviceReportedTime, Facility, Priority, FromHost, Message, SysLogTag, RawMessage)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-
-        if (!$stmt) {
-            error_log("Failed to prepare insert statement: " . $this->db->error);
-            return false;
-        }
-
-        $stmt->bind_param("ssiissss",
-            $receivedAt,
-            $deviceReportedTime,
-            $facility,
-            $priority,
-            $fromHost,
-            $message,
-            $sysLogTag,
-            $rawMessage
-        );
-
-        return $stmt->execute();
-    }
-
-    /**
-     * Helper function to convert facility name to code
-     *
-     * @param string $facilityName The name of the syslog facility
-     * @return int The numeric code for the facility
-     */
-    private function getFacilityCode($facilityName) {
-        $facilities = [
-            'kern' => 0, 'user' => 1, 'mail' => 2, 'daemon' => 3, 'auth' => 4,
-            'syslog' => 5, 'lpr' => 6, 'news' => 7, 'uucp' => 8, 'cron' => 9,
-            'authpriv' => 10, 'ftp' => 11, 'ntp' => 12, 'audit' => 13, 'alert' => 14,
-            'clock' => 15, 'local0' => 16, 'local1' => 17, 'local2' => 18, 'local3' => 19,
-            'local4' => 20, 'local5' => 21, 'local6' => 22, 'local7' => 23
-        ];
-        return $facilities[strtolower($facilityName)] ?? 1; // Default to 'user' facility
-    }
-
-    /**
-     * Helper function to convert severity name to code
-     *
-     * @param string $severityName The name of the syslog severity level
-     * @return int The numeric code for the severity level
-     */
-    private function getSeverityCode($severityName) {
-        $severities = [
-            'emerg' => 0, 'alert' => 1, 'crit' => 2, 'err' => 3, 'warning' => 4,
-            'notice' => 5, 'info' => 6, 'debug' => 7
-        ];
-        return $severities[strtolower($severityName)] ?? 6; // Default to 'info' severity
-    }
 }

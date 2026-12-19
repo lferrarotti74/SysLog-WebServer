@@ -8,9 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Docker Scout scans of both images, on pull requests and weekly
 - PHPUnit tests with coverage in SonarQube Cloud (`scripts/test.sh`)
 
+### Changed
+- Simplified the functions SonarQube Cloud flagged and removed unused code
+
 ### Fixed
 - Filtering by the `kern` facility or the `Emergency` severity showed every message
 - The chosen severity is shown as selected after filtering
+- Creating a user whose name or email is taken showed an error page instead of a message
 
 ## [0.2.0] - 2026-12-19
 ### Added

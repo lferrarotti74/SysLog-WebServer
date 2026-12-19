@@ -11,10 +11,19 @@ class FakeDatabase
     /** Rows returned by the next SELECTs, one entry each (null: nothing found) */
     public array $rows = [];
     public bool $failPrepare = false;
+    /** SQL sent without preparing it */
+    public array $queries = [];
+    public int $affected = 3;
 
     public function getConnection(): self
     {
         return $this;
+    }
+
+    public function query(string $sql): bool
+    {
+        $this->queries[] = $sql;
+        return true;
     }
 
     public function prepare(string $sql): FakeStatement|false
@@ -29,9 +38,11 @@ class FakeDatabase
 class FakeStatement
 {
     public array $params = [];
+    public int $affected_rows;
 
     public function __construct(private FakeDatabase $database, public string $sql)
     {
+        $this->affected_rows = $database->affected;
     }
 
     public function bind_param(string $types, mixed ...$params): bool
@@ -47,6 +58,7 @@ class FakeStatement
 
     public function get_result(): object
     {
+        // One queued row is the whole result of this SELECT
         $row = array_shift($this->database->rows);
         return new class ($row) {
             public function __construct(private ?array $row)
@@ -55,8 +67,14 @@ class FakeStatement
 
             public function fetch_assoc(): ?array
             {
-                return $this->row;
+                $row = $this->row;
+                $this->row = null;
+                return $row;
             }
         };
+    }
+
+    public function close(): void
+    {
     }
 }
