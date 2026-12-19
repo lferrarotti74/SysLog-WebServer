@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 - SonarQube Cloud also counts the lines the smoke test runs, and unused code was removed
+- More unit tests, mostly of what happens when the database fails
 
 ## [0.2.1] - 2026-12-19
 ### Added

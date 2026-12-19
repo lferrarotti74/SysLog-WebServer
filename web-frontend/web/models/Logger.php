@@ -230,18 +230,6 @@ class Logger {
     public function error($message, $context = []) {
         return $this->log($message, self::ERROR, $context);
     }
-
-    /**
-     * Convert a log level name to its numeric value
-     *
-     * @param string $levelName The log level name
-     * @return int|null The log level value or null if not found
-     */
-    public static function getLevelFromName($levelName) {
-        $levelName = strtoupper($levelName);
-        $levels = array_flip(self::$levelNames);
-        return $levels[$levelName] ?? null;
-    }
 }
 
 /**

@@ -70,6 +70,47 @@ final class ControllerTest extends TestCase
         $this->assertStringContainsString('already be in use', $_SESSION['user_error']);
     }
 
+    public static function deletions(): array
+    {
+        return [
+            'not a form' => ['GET', [], null],
+            'no token' => ['POST', ['csrf_token' => 'x', 'user_id' => '2'], 'Invalid security token. Please try again.'],
+            'no user' => ['POST', ['csrf_token' => 't'], 'Invalid user ID.'],
+            'refused' => ['POST', ['csrf_token' => 't', 'user_id' => '1'],
+                          'Failed to delete user. The user may not exist or cannot be deleted.'],
+        ];
+    }
+
+    #[DataProvider('deletions')]
+    public function testAUserIsNotDeleted(string $method, array $form, ?string $error): void
+    {
+        $users = $this->createStub(UserModel::class);
+        $users->method('deleteUser')->willReturn(false);
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $_POST = $form;
+        $_SESSION = ['csrf_token' => 't'];
+
+        $this->controller(UserController::class, ['userModel' => $users, 'auth' => $this->createStub(Auth::class)])
+            ->deleteUser();
+
+        $this->assertSame($error, $_SESSION['user_error'] ?? null);
+    }
+
+    public function testTheUserListIsEmptyWithoutADatabase(): void
+    {
+        $users = $this->createStub(UserModel::class);
+        $users->method('getDb')->willReturn(null);
+        $database = new FakeDatabase();
+        $database->onQuery = fn() => false;
+        $controller = $this->controller(UserController::class, ['userModel' => $users]);
+
+        $this->assertSame([], $controller->index()['users']);
+
+        $users = $this->createStub(UserModel::class);
+        $users->method('getDb')->willReturn($database);
+        $this->assertSame([], $this->controller(UserController::class, ['userModel' => $users])->index()['users']);
+    }
+
     public static function passwords(): array
     {
         return [

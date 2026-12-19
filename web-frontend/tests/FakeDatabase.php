@@ -14,16 +14,20 @@ class FakeDatabase
     /** SQL sent without preparing it */
     public array $queries = [];
     public int $affected = 3;
+    /** Answers query() when set: gets the SQL, returns rows, a boolean or throws */
+    public ?Closure $onQuery = null;
+    public bool $executes = true;
 
     public function getConnection(): self
     {
         return $this;
     }
 
-    public function query(string $sql): bool
+    public function query(string $sql): object|bool
     {
         $this->queries[] = $sql;
-        return true;
+        $answer = $this->onQuery ? ($this->onQuery)($sql) : true;
+        return is_array($answer) ? new FakeResult($answer) : $answer;
     }
 
     public function prepare(string $sql): FakeStatement|false
@@ -51,30 +55,43 @@ class FakeStatement
         return true;
     }
 
+    public string $error = 'fake statement error';
+
     public function execute(): bool
     {
-        return true;
+        return $this->database->executes;
     }
 
     public function get_result(): object
     {
         // One queued row is the whole result of this SELECT
         $row = array_shift($this->database->rows);
-        return new class ($row) {
-            public function __construct(private ?array $row)
-            {
-            }
-
-            public function fetch_assoc(): ?array
-            {
-                $row = $this->row;
-                $this->row = null;
-                return $row;
-            }
-        };
+        return new FakeResult($row === null ? [] : [$row]);
     }
 
     public function close(): void
+    {
+    }
+}
+
+class FakeResult
+{
+    public function __construct(private array $rows)
+    {
+    }
+
+    public function fetch_assoc(): ?array
+    {
+        return array_shift($this->rows);
+    }
+
+    public function fetch_row(): ?array
+    {
+        $row = array_shift($this->rows);
+        return $row === null ? null : array_values($row);
+    }
+
+    public function free(): void
     {
     }
 }
