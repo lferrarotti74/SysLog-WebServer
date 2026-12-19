@@ -243,30 +243,16 @@ class UserModel {
      * @return bool True on success, false on failure
      */
     public function createUser($username, $password, $email = null, $fullName = null, $role = 'viewer') {
-        // Check if database connection is available
-        if ($this->db === null) {
-            error_log('Cannot create user: Database connection not available');
-            return false;
-        }
-
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-
-        $stmt = $this->db->prepare("INSERT INTO users (username, email, password_hash, full_name, role)
-                                   VALUES (?, ?, ?, ?, ?)");
-        if (!$stmt) {
-            error_log(self::PREPARE_FAILED . $this->db->error);
-            return false;
-        }
 
         // If email is empty, generate a unique email based on username to avoid duplicate entry errors
         if (empty($email)) {
             $email = $username . '@' . uniqid() . '.local';
         }
 
-        $stmt->bind_param('sssss', $username, $email, $passwordHash, $fullName, $role);
-
         try {
-            return $stmt->execute();
+            return (bool)$this->run("INSERT INTO users (username, email, password_hash, full_name, role)
+                                     VALUES (?, ?, ?, ?, ?)", 'sssss', $username, $email, $passwordHash, $fullName, $role);
         } catch (mysqli_sql_exception $e) {
             // Mostly a user name or email that is already taken
             error_log('Cannot create user: ' . $e->getMessage());

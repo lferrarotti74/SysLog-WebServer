@@ -101,21 +101,22 @@ cmp -s <(openssl x509 -in "$TMP/ca.pem" -noout -fingerprint) \
 ok "CA certificate download"
 
 # --- upload, export, cleanup and accounts ---
-page() { web -L "$WEB$1" "${@:2}"; }
-has() { grep -qF -- "$2" <<<"$1" || fail "$3"; }
+USERS='/?action=manage_users'
+page() { local path=$1; shift; web -L "$WEB$path" "$@"; }
+has() { local text=$1 wanted=$2 problem=$3; grep -qF -- "$wanted" <<<"$text" || fail "$problem"; }
 
 cat > "$TMP/import.log" <<'LOG'
 <14>1 2026-03-01T10:00:00+00:00 importhost app - - - UPLOAD-one
 2026-03-01 10:00:01 importhost UPLOAD-two
 <15>Mar  1 10:00:02 importhost app: UPLOAD-debug
 LOG
-upload() { page '/?action=upload' -F "csrf_token=$(token '/?action=upload')" -F "logfile=@$1"; }
+upload() { local file=$1; page '/?action=upload' -F "csrf_token=$(token '/?action=upload')" -F "logfile=@$file"; }
 has "$(upload "$TMP/import.log")" 'processed 3 log entries. Skipped: 0 entries from 4 total lines' "upload"
 cp "$TMP/import.log" "$TMP/import.csv"
 has "$(upload "$TMP/import.csv")" 'Invalid file extension' "wrong extension accepted"
 ok "log upload"
 
-export_as() { web "$WEB/?action=export&format=$1&search=UPLOAD-"; }
+export_as() { local format=$1; web "$WEB/?action=export&format=$format&search=UPLOAD-"; }
 exported=$(export_as log)
 [[ $(grep -c '^<1[45]>1 2026-03-01T10:00:0.* importhost .*UPLOAD-' <<<"$exported") -eq 3 ]] || fail "log export: $exported"
 csv=$(export_as csv)
@@ -123,7 +124,7 @@ has "$csv" 'ReceivedAt,DeviceReportedTime,Facility,Severity,Host,Program,Message
 [[ $(grep -c importhost <<<"$csv") -eq 3 ]] || fail "CSV export: $csv"
 ok "export as log and CSV"
 
-cleanup_logs() { web -d "csrf_token=$(token '/?action=upload')" -d "cleanup_action=$1" "$WEB/"; }
+cleanup_logs() { local action=$1; web -d "csrf_token=$(token '/?action=upload')" -d "cleanup_action=$action" "$WEB/"; }
 upload "$TMP/import.log" >/dev/null
 has "$(cleanup_logs duplicates)" 'Deleted 3 duplicate records' "remove duplicates"
 has "$(cleanup_logs debug)" 'debug-level records' "remove debug records"
@@ -134,9 +135,9 @@ ok "cleanup"
 
 add_user() {
   local name=$1 email=$2 password=$3 confirm=$4
-  web -o /dev/null -d "csrf_token=$(token '/?action=manage_users')" -d "username=$name" -d "email=$email" \
+  web -o /dev/null -d "csrf_token=$(token "$USERS")" -d "username=$name" -d "email=$email" \
     -d "password=$password" -d "confirm_password=$confirm" -d role=viewer "$WEB/?action=create_user"
-  page '/?action=manage_users'
+  page "$USERS"
 }
 has "$(add_user '' '' x x)" 'Username and password are required' "empty user accepted"
 has "$(add_user bob not-an-address x x)" 'Invalid email format' "bad address accepted"
@@ -166,10 +167,11 @@ web -o /dev/null -d "csrf_token=$(token /login.php)" -d login=bob -d password=Bo
 jar=$admin_jar
 ok "viewer can read but not export"
 
-bob_id=$(page '/?action=manage_users' | grep -o 'name="user_id" value="[0-9]*"' | grep -o '[0-9]*' | tail -1)
+bob_id=$(page "$USERS" | grep -o 'name="user_id" value="[0-9]*"' | grep -o '[0-9]*' | tail -1)
 remove_user() {
-  web -o /dev/null -d "csrf_token=$(token '/?action=manage_users')" -d "user_id=$1" "$WEB/?action=delete_user"
-  page '/?action=manage_users'
+  local id=$1
+  web -o /dev/null -d "csrf_token=$(token "$USERS")" -d "user_id=$id" "$WEB/?action=delete_user"
+  page "$USERS"
 }
 has "$(remove_user "$bob_id")" 'User deleted successfully' "user not deleted"
 has "$(remove_user 1)" 'Failed to delete user' "admin deleted"
