@@ -73,16 +73,6 @@ class BaseController {
     }
 
     /**
-     * Generate CSRF input field for forms
-     *
-     * @return string HTML input field with CSRF token
-     */
-    protected function generateCSRFInput() {
-        $token = $this->getCSRFToken();
-        return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($token) . '">';
-    }
-
-    /**
      * Log a debug message with optional context data
      *
      * @param string $message The message to log
@@ -90,26 +80,6 @@ class BaseController {
      */
     protected function debug($message, $data = null) {
         log_debug($message, $data !== null ? ['data' => $data] : []);
-    }
-
-    /**
-     * Log an info message
-     *
-     * @param string $message The message to log
-     * @param mixed $data Optional data to include in the log
-     */
-    protected function info($message, $data = null) {
-        log_info($message, $data !== null ? ['data' => $data] : []);
-    }
-
-    /**
-     * Log a warning message
-     *
-     * @param string $message The message to log
-     * @param mixed $data Optional data to include in the log
-     */
-    protected function warning($message, $data = null) {
-        log_warning($message, $data !== null ? ['data' => $data] : []);
     }
 
     /**

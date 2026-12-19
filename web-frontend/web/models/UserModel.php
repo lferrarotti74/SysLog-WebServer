@@ -202,35 +202,6 @@ class UserModel {
     }
 
     /**
-     * Get user by ID
-     *
-     * Retrieves a user's information from the database by their ID.
-     *
-     * @param int $userId The ID of the user to retrieve
-     * @return array|false User data on success, false on failure
-     */
-    public function getUserById($userId) {
-        // Check if database connection is available
-        if ($this->db === null) {
-            error_log('Cannot get user by ID: Database connection not available');
-            return false;
-        }
-
-        $stmt = $this->db->prepare("SELECT id, username, email, full_name, role, is_active, created_at, last_login
-                                   FROM users WHERE id = ?");
-        if (!$stmt) {
-            error_log(self::PREPARE_FAILED . $this->db->error);
-            return false;
-        }
-
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-
-        $result = $stmt->get_result();
-        return $result->fetch_assoc();
-    }
-
-    /**
      * Create a new user (for admin purposes)
      *
      * Creates a new user record in the database with the provided information.

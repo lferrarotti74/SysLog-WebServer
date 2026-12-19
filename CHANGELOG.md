@@ -3,6 +3,12 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
+### Fixed
+- The search form stays filled in after a search: it was emptied every time, so the fix listed in
+  0.2.1 for the selected severity did not work
+
+### Changed
+- SonarQube Cloud also counts the lines the smoke test runs, and unused code was removed
 
 ## [0.2.1] - 2026-12-19
 ### Added

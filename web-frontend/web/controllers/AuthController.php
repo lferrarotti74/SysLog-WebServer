@@ -37,8 +37,4 @@ class AuthController extends BaseController {
     public function logout() {
         return $this->auth->logout();
     }
-
-    public function changePassword($currentPassword, $newPassword) {
-        return $this->auth->changePassword($currentPassword, $newPassword);
-    }
 }

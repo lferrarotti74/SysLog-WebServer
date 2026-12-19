@@ -205,17 +205,6 @@ class Auth {
     }
 
     /**
-     * Check if current user has specific role
-     *
-     * @param string $role Role to check
-     * @return bool True if user has the specified role
-     */
-    public function hasRole($role) {
-        $user = $this->getCurrentUser();
-        return $user && $user['role'] === $role;
-    }
-
-    /**
      * Checks if the current user has the specified role and redirects to login if not
      *
      * @param string|array $requiredRole The role(s) required to access the resource
@@ -255,21 +244,6 @@ class Auth {
         }
 
         return true;
-    }
-
-    /**
-     * Get user-friendly display name
-     *
-     * Returns the user's full name if available, otherwise username
-     *
-     * @return string User display name or 'Guest' if not logged in
-     */
-    public function getDisplayName() {
-        $user = $this->getCurrentUser();
-        if ($user) {
-            return $user['full_name'] ?: $user['username'];
-        }
-        return 'Guest';
     }
 
     /**

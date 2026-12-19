@@ -247,32 +247,5 @@ class SessionManager {
         }
         return true;
     }
-
-    /**
-     * Get session configuration
-     */
-    public function getConfig() {
-        return $this->config;
-    }
-
-    /**
-     * Update session configuration
-     */
-    public function updateConfig($config) {
-        $this->config = array_merge($this->config, $config);
-    }
 }
 
-/**
- * Helper function to get CSRF token
- */
-function get_csrf_token() {
-    return SessionManager::getInstance()->getCSRFToken();
-}
-
-/**
- * Helper function to validate CSRF token
- */
-function validate_csrf_token($token) {
-    return SessionManager::getInstance()->validateCSRFToken($token);
-}
