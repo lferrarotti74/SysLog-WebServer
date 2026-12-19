@@ -9,6 +9,7 @@ RUN apk --no-cache update && apk --no-cache upgrade && apk --update --no-cache a
     ca-certificates \
     mariadb-client \
     netcat-openbsd \
+    openssl \
     rsyslog \
     rsyslog-gnutls \
     rsyslog-mysql \
@@ -30,6 +31,13 @@ COPY scripts/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY scripts/start.sh /start.sh
 COPY scripts/wait-for-mysql.sh /wait-for-mysql.sh
 RUN chmod +x /start.sh /wait-for-mysql.sh
+
+# For the one-shot "certs" service: certificates, and the files that set up a new database
+COPY scripts/generate-certs.sh /generate.sh
+COPY scripts/init-stack.sh /init-stack.sh
+COPY scripts/mysql-init.sh /opt/db-init/00-init.sh
+COPY scripts/mysql-schema.sql /opt/db-init/schema.sql
+RUN chmod 755 /opt/db-init /opt/db-init/00-init.sh && chmod 644 /opt/db-init/schema.sql
 
 # Expose ports
 EXPOSE 514/tcp 514/udp 1514/tcp

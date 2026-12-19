@@ -1,5 +1,5 @@
 # Opens the dev -> main pull request after a push to dev. Merging stays manual.
-# Images are not published yet.
+# Images are published from main by publish.yml.
 name: Open PR from dev to main
 
 on:
