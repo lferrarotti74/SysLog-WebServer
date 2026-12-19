@@ -2,6 +2,10 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+### Added
+- Docker Hub repository descriptions, published from `DOCKERHUB-server.md` and `DOCKERHUB-web.md`
+
 ## [0.2.0] - 2026-12-19
 ### Added
 - Images `syslog-server` and `syslog-web`, published to Docker Hub and GHCR from `main`

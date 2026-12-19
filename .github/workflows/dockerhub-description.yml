@@ -1,0 +1,39 @@
+name: Sync Docker Hub description
+
+# Publishes DOCKERHUB-server.md and DOCKERHUB-web.md as the Docker Hub repository overviews.
+# Edits made directly on the Docker Hub website are overwritten.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'DOCKERHUB-server.md'
+      - 'DOCKERHUB-web.md'
+      - '.github/workflows/dockerhub-description.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dockerhub-description-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: server
+            short_description: "SysLog-WebServer: rsyslog server with UDP, TCP and TLS, storing messages in MySQL"
+          - image: web
+            short_description: "SysLog-WebServer: web viewer to search and manage syslog messages"
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/dockerhub-description.yml@a759bab3cbc3328fa77c37d79fd2cdfda1971d81
+    with:
+      repository: lferrarotti74/syslog-${{ matrix.image }}
+      readme_filepath: ./DOCKERHUB-${{ matrix.image }}.md
+      short_description: ${{ matrix.short_description }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
