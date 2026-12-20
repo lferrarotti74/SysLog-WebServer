@@ -20,7 +20,7 @@ You need Docker with Compose v2, but no source code:
 base=https://raw.githubusercontent.com/lferrarotti74/SysLog-WebServer/main
 curl -fsSLO $base/docker-compose.yml
 curl -fsSL -o .env $base/.env.example && chmod 600 .env
-# edit .env: passwords, TLS names and APP_VERSION (the version to run)
+# edit .env: passwords, TLS names and TAG (the version to run)
 docker compose up -d
 ```
 Open <http://localhost:8080>, sign in as `admin` / `admin123`; you must set your own password before you

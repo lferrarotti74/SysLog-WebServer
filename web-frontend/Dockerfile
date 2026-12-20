@@ -36,8 +36,9 @@ HEALTHCHECK --interval=120s --timeout=10s --start-period=30s --retries=3 \
     CMD php -r "echo file_get_contents('http://localhost:80/');" > /dev/null || exit 1
 
 EXPOSE 80
-# Limits for log import and export (see 'upload' in config.php)
+# Limits for log import and export (see 'upload' in config.php), and PHP on the same time as TZ
 RUN printf '%s\n' 'upload_max_filesize=50M' 'post_max_size=55M' 'memory_limit=256M' 'max_execution_time=300' \
+    'date.timezone=${TZ}' \
     > /usr/local/etc/php/conf.d/zz-limits.ini
 
 # Release information, passed by the build. Kept last so a new version reuses the cache above

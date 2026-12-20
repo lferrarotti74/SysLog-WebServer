@@ -4,6 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-20
+### Changed
+- **Set `TAG` in `.env`**: it replaces `APP_VERSION` and is now required by `docker-compose.yml`
+
+### Fixed
+- The web interface ran in UTC whatever `TZ` said: imported times were shifted, and exported
+  times carried the wrong offset
+
 ## [0.2.2] - 2026-12-19
 ### Fixed
 - The search form stays filled in after a search: it was emptied every time, so the fix listed in
