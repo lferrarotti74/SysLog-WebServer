@@ -60,6 +60,9 @@ final class FailureTest extends TestCase
         $this->database->executes = false;
         $this->assertSame(['success' => 0, 'errors' => 2], $logs->insertLogEntries([[], []]));
 
+        $this->database->throwOnExecute = true;
+        $this->assertSame(['success' => 0, 'errors' => 1], $logs->insertLogEntries([[]]));
+
         $this->database->failPrepare = true;
         $this->expectException(LogStorageException::class);
         $logs->insertLogEntries([[]]);
@@ -82,7 +85,8 @@ final class FailureTest extends TestCase
     public function testRequestsThatAreNotFormsAreRefused(): void
     {
         $_SERVER['REQUEST_METHOD'] = 'GET';
-        $controller = $this->controller(LogController::class, ['config' => []]);
+        $controller = $this->controller(LogController::class, ['config' =>
+            ['upload' => ['max_size' => 1024, 'allowed_extensions' => ['log', 'txt']]]]);
 
         $this->assertSame('Invalid request', $controller->handleUpload()['message']);
         $this->assertSame('Invalid request', $controller->handleCleanup()['message']);
@@ -126,22 +130,75 @@ final class FailureTest extends TestCase
         $this->assertFalse($auth->changePassword('a', 'b'));
     }
 
-    public static function passwordActions(): array
-    {
-        return [['showChangePasswordForm'], ['changePassword']];
-    }
-
-    #[DataProvider('passwordActions')]
     #[RunInSeparateProcess]
-    public function testThePasswordPageExplainsThatTheDatabaseIsMissing(string $action): void
+    public function testAFailedPasswordChangeIsExplained(): void
     {
-        $controller = $this->controller(PasswordController::class, ['dbAvailable' => false]);
+        $auth = $this->createStub(Auth::class);
+        $auth->method('changePassword')->willThrowException(new RuntimeException('gone'));
+        $controller = $this->controller(PasswordController::class, ['auth' => $auth]);
+        $token = SessionManager::getInstance()->getCSRFToken();
+        $_POST = ['csrf_token' => $token, 'current_password' => 'old-password',
+                  'new_password' => 'new-password', 'confirm_password' => 'new-password'];
 
         ob_start();
-        $controller->$action();
+        $controller->changePassword();
         $page = ob_get_clean();
 
-        $this->assertStringContainsString('Database connection error', $page);
+        $this->assertStringContainsString('An error occurred: gone', $page);
+    }
+
+    public function testAForbiddenPageIsLeftEvenIfTheRedirectReturns(): void
+    {
+        $auth = $this->createPartialMock(Auth::class, ['requireAuth', 'getCurrentUser', 'redirect']);
+        $auth->method('getCurrentUser')->willReturn(['role' => 'viewer']);
+        $auth->expects($this->once())->method('redirect')->with('/');
+
+        $this->assertFalse($auth->requireRole('admin'));
+    }
+
+    public function testAQueryThatThrowsGivesNoEntries(): void
+    {
+        $this->database->throwOnPrepare = true;
+        $logs = new LogModel($this->database);
+
+        $this->assertSame([], $logs->getFilteredLogs([], 1, 10)['logs']);
+    }
+
+    public function testAFailedImportCanBeRolledBack(): void
+    {
+        $logs = new LogModel($this->database);
+        $logs->autocommit(false);
+        $logs->rollback();
+        $logs->commit();
+
+        $this->assertSame(['autocommit off', 'rollback', 'commit'], $this->database->transaction);
+    }
+
+    public function testTheLastSignInIsNotRecordedWhenItCannotBePrepared(): void
+    {
+        $this->database->failPrepare = true;
+        $users = new UserModel($this->database);
+
+        $this->assertFalse((new ReflectionMethod($users, 'updateLastLogin'))->invoke($users, 1));
+    }
+
+    public function testAUserAgentThatWasNeverRecordedCountsAsChanged(): void
+    {
+        $manager = $this->controller(SessionManager::class, []);
+        $_SESSION = [];
+
+        $this->assertTrue((new ReflectionMethod($manager, 'isUserAgentChanged'))->invoke($manager));
+    }
+
+    public function testExpiredSessionsAreRemoved(): void
+    {
+        $this->assertTrue((new UserModel($this->database))->cleanExpiredSessions());
+        $this->assertStringContainsString('DELETE FROM user_sessions', $this->database->statements[0]->sql);
+    }
+
+    public function testAnUnreadableTimeBecomesNow(): void
+    {
+        $this->assertEqualsWithDelta(time(), parseTimestampWithYear('not a time'), 5);
     }
 
     public static function staleSessions(): array

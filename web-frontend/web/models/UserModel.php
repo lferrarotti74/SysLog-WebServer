@@ -185,12 +185,6 @@ class UserModel {
      * @return bool True on success, false on failure
      */
     private function updateLastLogin($userId) {
-        // Check if database connection is available
-        if ($this->db === null) {
-            error_log('Cannot update last login: Database connection not available');
-            return false;
-        }
-
         $stmt = $this->db->prepare("UPDATE users SET last_login = NOW() WHERE id = ?");
         if (!$stmt) {
             error_log(self::PREPARE_FAILED . $this->db->error);

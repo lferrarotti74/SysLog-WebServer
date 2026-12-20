@@ -2,9 +2,7 @@
 /**
  * Loads the code under test without a database, a web server or log files in /var/log.
  */
-define('DEBUG_MODE', false);
-define('DB_DEBUG', false);
-
+// DEBUG_MODE and DB_DEBUG stay undefined, which means off: DebugModeTest turns them on
 $web = dirname(__DIR__) . '/web';
 ini_set('error_log', sys_get_temp_dir() . '/syslog-tests-error.log');
 date_default_timezone_set('UTC');

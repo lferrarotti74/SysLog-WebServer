@@ -96,8 +96,6 @@ class Logger {
             $class = $trace[1]['class'] ?? '';
             if ($class && $function) {
                 $source = "[$class::$function] ";
-            } elseif ($function) {
-                $source = "[$function] ";
             }
         }
 
@@ -244,16 +242,6 @@ class Logger {
  */
 function log_debug($message, $context = []) {
     Logger::getInstance()->debug($message, $context);
-}
-
-/**
- * Log an info message
- *
- * @param string $message The message to log
- * @param array $context Additional context data
- */
-function log_info($message, $context = []) {
-    Logger::getInstance()->info($message, $context);
 }
 
 /**

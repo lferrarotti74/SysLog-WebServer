@@ -35,15 +35,7 @@ class BaseController {
         // Initialize SessionManager with security settings
         $this->sessionManager = SessionManager::getInstance($this->config['session'] ?? []);
 
-        try {
-            $this->database = Database::getInstance($this->config);
-            if ($this->database === null) {
-                error_log('Database instance is null in BaseController');
-            }
-        } catch (Exception $e) {
-            // Log the error but continue
-            error_log('Database connection error in BaseController: ' . $e->getMessage());
-        }
+        $this->database = Database::getInstance($this->config);
     }
 
     /**
@@ -61,15 +53,6 @@ class BaseController {
 
         // Regenerate CSRF token after successful validation for enhanced security
         SessionManager::getInstance()->regenerateCSRFToken();
-    }
-
-    /**
-     * Get CSRF token for forms
-     *
-     * @return string The CSRF token
-     */
-    protected function getCSRFToken() {
-        return SessionManager::getInstance()->getCSRFToken();
     }
 
     /**

@@ -28,6 +28,44 @@ final class DatabaseTest extends TestCase
         $this->assertNull($database->getConnection());
     }
 
+    public function testALostConnectionIsNotHandedOut(): void
+    {
+        $lost = new class extends mysqli {
+            public function __construct()
+            {
+            }
+
+            public function query(string $query, int $result_mode = MYSQLI_STORE_RESULT): mysqli_result|bool
+            {
+                throw new mysqli_sql_exception('server has gone away');
+            }
+
+            public function close(): true
+            {
+                return true;
+            }
+        };
+        $database = $this->database(['database' =>
+            ['host' => '127.0.0.1', 'user' => 'u', 'password' => 'p', 'database' => 'd']]);
+        (new ReflectionProperty($database, 'connection'))->setValue($database, $lost);
+
+        $this->assertNull($database->getConnection());
+
+        (new ReflectionProperty($database, 'connection'))->setValue($database, $lost);
+        $database->close();
+    }
+
+    public function testThereIsOnlyOneInstance(): void
+    {
+        $instance = new ReflectionProperty(Database::class, 'instance');
+        $instance->setValue(null, null);
+        try {
+            $this->assertSame(Database::getInstance([]), Database::getInstance([]));
+        } finally {
+            $instance->setValue(null, null);
+        }
+    }
+
     public function testTheQueryLogStaysEmptyOutsideDebugging(): void
     {
         Database::addQueryToLog(['query' => 'SELECT 1']);

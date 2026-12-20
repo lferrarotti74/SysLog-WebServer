@@ -114,10 +114,7 @@ class LogController extends BaseController {
      * @return array Data for the view including upload configuration
      */
     public function upload() {
-        $uploadConfig = $this->config['upload'] ?? [
-            'max_size' => 10 * 1024 * 1024, // Default 10MB
-            'allowed_extensions' => ['log', 'txt']
-        ];
+        $uploadConfig = $this->config['upload'];
 
         return [
             'title' => 'Upload Log File',
@@ -215,16 +212,11 @@ class LogController extends BaseController {
         $entries = [];
 
         foreach ($lines as $line) {
-            if (empty(trim($line))) {
+            if (trim($line) === '') {
                 continue;
             }
 
-            $parsed = parseSyslogLine($line);
-            if (!$parsed) {
-                $skipped++;
-                continue;
-            }
-            $entries[] = $this->toEntry($parsed, $line);
+            $entries[] = $this->toEntry(parseSyslogLine($line), $line);
 
             if (count($entries) >= $batchSize) {
                 $result = $this->logModel->insertLogEntries($entries);

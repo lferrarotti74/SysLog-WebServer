@@ -2,7 +2,8 @@
 # Builds and starts a throwaway copy of the stack, checks it end to end and removes it.
 # The stack is started from a copy of docker-compose.yml alone, as on a host without the source.
 # Safe next to a running installation: own project name, image names, volumes and ports.
-# With --coverage it also records which PHP lines ran, into coverage/clover-e2e.xml.
+# With --coverage it also records which PHP lines ran, into coverage/clover-e2e.xml
+# (run scripts/test.sh first: it installs the library that writes the report).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 COVERAGE=${1:-}
@@ -269,8 +270,9 @@ if [[ "$COVERAGE" == --coverage ]]; then
   dc cp web-frontend:/coverage "$TMP/recordings" >/dev/null 2>&1
   mkdir -p coverage
   docker run --rm --user "$(id -u):$(id -g)" -v "$TMP/recordings:/recordings:ro" \
-    -v "$PWD/web-frontend/tests/coverage-clover.php:/clover.php:ro" --entrypoint php "$IMAGE_WEB:$TAG" \
-    -d auto_prepend_file='' /clover.php /recordings /var/www/html "$PWD/web-frontend/web" > coverage/clover-e2e.xml
+    -v "$PWD:$PWD:ro" --entrypoint php "$IMAGE_WEB:$TAG" -d auto_prepend_file='' \
+    "$PWD/web-frontend/tests/coverage-clover.php" /recordings /var/www/html "$PWD/web-frontend/web" \
+    > coverage/clover-e2e.xml
   ok "coverage of $(grep -c '<file ' coverage/clover-e2e.xml) PHP files"
 fi
 

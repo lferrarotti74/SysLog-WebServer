@@ -11,12 +11,33 @@ class FakeDatabase
     /** Rows returned by the next SELECTs, one entry each (null: nothing found) */
     public array $rows = [];
     public bool $failPrepare = false;
+    public bool $throwOnPrepare = false;
+    public bool $throwOnExecute = false;
     /** SQL sent without preparing it */
     public array $queries = [];
     public int $affected = 3;
     /** Answers query() when set: gets the SQL, returns rows, a boolean or throws */
     public ?Closure $onQuery = null;
     public bool $executes = true;
+    public array $transaction = [];
+
+    public function autocommit(bool $mode): bool
+    {
+        $this->transaction[] = $mode ? 'autocommit on' : 'autocommit off';
+        return true;
+    }
+
+    public function commit(): bool
+    {
+        $this->transaction[] = 'commit';
+        return true;
+    }
+
+    public function rollback(): bool
+    {
+        $this->transaction[] = 'rollback';
+        return true;
+    }
 
     public function getConnection(): self
     {
@@ -32,6 +53,9 @@ class FakeDatabase
 
     public function prepare(string $sql): FakeStatement|false
     {
+        if ($this->throwOnPrepare) {
+            throw new RuntimeException('gone');
+        }
         if ($this->failPrepare) {
             return false;
         }
@@ -59,6 +83,9 @@ class FakeStatement
 
     public function execute(): bool
     {
+        if ($this->database->throwOnExecute) {
+            throw new RuntimeException('gone');
+        }
         return $this->database->executes;
     }
 

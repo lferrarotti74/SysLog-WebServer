@@ -1,9 +1,9 @@
 <?php
 // Start output buffering
 ob_start();
-define('APP_BASE_PATH', __DIR__);
-const LAYOUT = 'views/layouts/main.php';
-const USER_CONTROLLER = 'controllers/UserController.php';
+define('APP_BASE_PATH', dirname(realpath(__FILE__)));
+$layout = 'views/layouts/main.php';
+$userControllerFile = 'controllers/UserController.php';
 
 // Initialize logger
 require_once 'models/Logger.php';
@@ -19,58 +19,6 @@ $database = Database::getInstance($config);
 // Initialize session
 require_once 'models/SessionManager.php';
 SessionManager::start($config['session'] ?? []);
-
-// Debug mode checks
-if (defined('DEBUG_MODE') && DEBUG_MODE) {
-    // Display system information in debug mode
-    $logger->debug('Debug mode is enabled');
-
-    // Display PHP configuration
-    $logger->debug('PHP Version: ' . phpversion());
-    $logger->debug('PHP Memory Limit: ' . ini_get('memory_limit'));
-    $logger->debug('PHP Max Execution Time: ' . ini_get('max_execution_time') . ' seconds');
-
-    // Display environment variables
-    $logger->debug('Environment Variables: ' . print_r($_ENV, true));
-
-    // Check file permissions
-    $logDir = dirname(__FILE__) . '/logs';
-    $logger->debug('Log directory permissions: ' . substr(sprintf('%o', fileperms($logDir)), -4));
-}
-
-// Initialize controllers
-require_once 'controllers/AuthController.php';
-require_once 'controllers/LogController.php';
-
-$authController = new AuthController();
-$logController = new LogController();
-
-// ... rest of your index.php code
-
-// Debug mode check
-if (isset($_GET['debug']) && DEBUG_MODE) {
-    echo "<h2>System Debug Information</h2>";
-
-    // PHP Info
-    echo "<h3>PHP Configuration</h3>";
-    echo "<details><summary>PHP Info</summary>";
-    phpinfo();
-    echo "</details>";
-
-    // Environment
-    echo "<h3>Environment Variables</h3>";
-    echo "<pre>" . print_r($_ENV, true) . "</pre>";
-
-    // File permissions
-    echo "<h3>File Permissions Check</h3>";
-    $files = ['views/', 'controllers/', 'models/', 'assets/'];
-    foreach ($files as $file) {
-        echo "$file: " . (is_readable($file) ? 'Readable' : 'NOT Readable') .
-             " | " . (is_writable($file) ? 'Writable' : 'NOT Writable') . "<br>";
-    }
-
-    exit;
-}
 
 require_once 'controllers/AuthController.php';
 require_once 'controllers/LogController.php';
@@ -99,11 +47,6 @@ if (!isset($_GET['action'])) {
     // If we get here, the user has the required role
 }
 
-// Generate CSRF token if not exists
-if (!isset($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 // Handle password change action
 if (isset($_GET['action']) && $_GET['action'] === 'change_password') {
     require_once 'controllers/PasswordController.php';
@@ -127,7 +70,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'manage_users') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
 
-    require_once USER_CONTROLLER;
+    require_once $userControllerFile;
     $userController = new UserController();
 
     // Get user data
@@ -152,7 +95,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'manage_users') {
     }
 
     $content = 'views/users/manage.php';
-    require_once LAYOUT;
+    require_once $layout;
     ob_end_flush();
     exit;
 }
@@ -162,14 +105,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'create_user') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
 
-    require_once USER_CONTROLLER;
+    require_once $userControllerFile;
     $userController = new UserController();
 
-    // Process user creation
-    $userController->createUser();
-
-    // Redirect back to user management page is handled in the controller
-    exit;
+    // The controller redirects back to the user management page; nothing may run after it
+    exit($userController->createUser());
 }
 
 // Handle user deletion
@@ -177,14 +117,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'delete_user') {
     // Check if user has admin role
     $authController->requireRole(['admin']);
 
-    require_once USER_CONTROLLER;
+    require_once $userControllerFile;
     $userController = new UserController();
 
-    // Process user deletion
-    $userController->deleteUser();
-
-    // Redirect back to user management page is handled in the controller
-    exit;
+    // The controller redirects back to the user management page; nothing may run after it
+    exit($userController->deleteUser());
 }
 
 // Syslog TLS certificate page and downloads (public certificates only)
@@ -197,7 +134,7 @@ if (isset($_GET['action']) && in_array($_GET['action'], ['tls', 'tls_download'],
     }
     $tls = $tlsController->info();
     $content = 'views/tls/index.php';
-    require_once LAYOUT;
+    require_once $layout;
     ob_end_flush();
     exit;
 }
@@ -220,14 +157,14 @@ if (isset($_GET['action']) && $_GET['action'] === 'upload') {
         $data['success'] = $result['success'];
         $data['message'] = $result['message'];
         $content = 'views/logs/upload.php';
-        require_once LAYOUT;
+        require_once $layout;
         ob_end_flush();
         exit;
     } else {
         // Display upload form
         $data = $logController->upload();
         $content = 'views/logs/upload.php';
-        require_once LAYOUT;
+        require_once $layout;
         ob_end_flush();
         exit;
     }
@@ -266,7 +203,7 @@ $queryParams = $data['queryParams'] ?? '';
 $content = 'views/logs/index.php';
 
 // Include the layout
-require_once LAYOUT;
+require_once $layout;
 
 // At the end of index.php, flush the buffer
 ob_end_flush();

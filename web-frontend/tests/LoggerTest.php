@@ -1,4 +1,5 @@
 <?php
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class LoggerTest extends TestCase
@@ -72,5 +73,14 @@ final class LoggerTest extends TestCase
 
         $this->assertStringContainsString('&lt;b&gt;', $html);
         $this->assertStringContainsString('&lt;i&gt;', $html);
+    }
+
+    #[RunInSeparateProcess]
+    public function testMessagesReachTheBrowserConsoleWhenAsked(): void
+    {
+        ob_start();
+        $this->logger(['log_to_console' => true])->error('seen');
+
+        $this->assertStringContainsString('seen', ob_get_clean());
     }
 }
