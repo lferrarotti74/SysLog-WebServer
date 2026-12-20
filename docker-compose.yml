@@ -1,9 +1,9 @@
 # Works both from the source tree (docker compose up -d --build) and on a host that has only this
-# file and .env: set APP_VERSION there to run the published images of that version.
+# file and .env. TAG in .env is the version to run.
 services:
   # One-shot: creates/renews the TLS certificates and provides the database setup files, then exits
   certs:
-    image: ${IMAGE_SYSLOG:-lferrarotti74/syslog-server}:${APP_VERSION:-dev}
+    image: ${IMAGE_SYSLOG:-lferrarotti74/syslog-server}:${TAG:?TAG not set - set it in .env to a version such as v0.2.3, or to dev to build from source}
     # The image of "syslog-server", which pulls or builds it
     pull_policy: never
     entrypoint: ["sh", "/init-stack.sh"]
@@ -19,13 +19,13 @@ services:
       - SYSLOG_TLS_NAMES=${SYSLOG_TLS_NAMES:-}
 
   syslog-server:
-    image: ${IMAGE_SYSLOG:-lferrarotti74/syslog-server}:${APP_VERSION:-dev}
+    image: ${IMAGE_SYSLOG:-lferrarotti74/syslog-server}:${TAG:?TAG not set - set it in .env to a version such as v0.2.3, or to dev to build from source}
     build:
       context: ./syslog-server
       dockerfile: Dockerfile
       args:
         TZ: ${TZ:-UTC}
-        VERSION: ${APP_VERSION:-dev}
+        VERSION: ${TAG:?TAG not set - set it in .env to a version such as v0.2.3, or to dev to build from source}
     container_name: syslog-server
     ports:
       - "514:514/udp"
@@ -96,12 +96,12 @@ services:
       start_period: 60s
 
   web-frontend:
-    image: ${IMAGE_WEB:-lferrarotti74/syslog-web}:${APP_VERSION:-dev}
+    image: ${IMAGE_WEB:-lferrarotti74/syslog-web}:${TAG:?TAG not set - set it in .env to a version such as v0.2.3, or to dev to build from source}
     build:
       context: ./web-frontend
       dockerfile: Dockerfile
       args:
-        VERSION: ${APP_VERSION:-dev}
+        VERSION: ${TAG:?TAG not set - set it in .env to a version such as v0.2.3, or to dev to build from source}
     container_name: syslog-web
     ports:
       - "8080:80"

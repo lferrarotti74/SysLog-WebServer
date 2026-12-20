@@ -16,9 +16,10 @@ SENDER="smoke-$$-sender-with-a-long-name"
 MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)
 MYSQL_PASSWORD=$(openssl rand -hex 16)
 export MYSQL_ROOT_PASSWORD MYSQL_PASSWORD MYSQL_USER=sysloguser
-export MYSQL_DATABASE=syslog TZ=UTC SYSLOG_TLS_NAMES=""
-APP_VERSION=$(cat VERSION)
-export APP_VERSION
+# Not UTC, so that a time zone PHP does not follow shows up
+export MYSQL_DATABASE=syslog TZ=Europe/Vienna SYSLOG_TLS_NAMES=""
+TAG=$(cat VERSION)
+export TAG
 export IMAGE_SYSLOG="$PROJECT/syslog-server" IMAGE_WEB="$PROJECT/syslog-web"
 
 cat > "$TMP/override.yml" <<YML
@@ -49,7 +50,7 @@ cleanup() {
   status=$?
   [[ "$status" -eq 0 ]] || dc logs --tail 40 || true
   dc down -v >/dev/null 2>&1 || true
-  docker image rm "$IMAGE_SYSLOG:$APP_VERSION" "$IMAGE_WEB:$APP_VERSION" >/dev/null 2>&1 || true
+  docker image rm "$IMAGE_SYSLOG:$TAG" "$IMAGE_WEB:$TAG" >/dev/null 2>&1 || true
   rm -rf "$TMP"
 }
 trap cleanup EXIT
@@ -59,8 +60,8 @@ ok() { echo "ok: $*"; }
 docker compose -p "$PROJECT" build
 if [[ "$COVERAGE" == --coverage ]]; then
   # The same web image, plus the coverage driver
-  docker build -q -t "$IMAGE_WEB:$APP_VERSION" - >/dev/null <<DOCKERFILE
-FROM $IMAGE_WEB:$APP_VERSION
+  docker build -q -t "$IMAGE_WEB:$TAG" - >/dev/null <<DOCKERFILE
+FROM $IMAGE_WEB:$TAG
 RUN pecl install pcov && docker-php-ext-enable pcov && install -d -o www-data /coverage \\
     && printf '%s\\n' pcov.directory=/var/www/html auto_prepend_file=/coverage-prepend.php \\
        > /usr/local/etc/php/conf.d/zz-coverage.ini
@@ -109,7 +110,7 @@ web -o /dev/null -d "csrf_token=$(token "$PASSWORD_PAGE")" -d current_password=a
 [[ $(where /) == 200* ]] || fail "dashboard not reachable after the password change"
 grep -q SMOKE-tls <<<"$(web "$WEB/")" || fail "dashboard does not show the received message"
 ok "dashboard shows received messages"
-grep -qF "SysLog-WebServer $APP_VERSION" <<<"$(web "$WEB/")" || fail "footer does not show $APP_VERSION"
+grep -qF "SysLog-WebServer $TAG" <<<"$(web "$WEB/")" || fail "footer does not show $TAG"
 ok "footer shows the version"
 
 web "$WEB/?action=tls_download&file=ca" > "$TMP/download.pem"
@@ -136,7 +137,8 @@ ok "log upload"
 
 export_as() { local format=$1; web "$WEB/?action=export&format=$format&search=UPLOAD-"; }
 exported=$(export_as log)
-[[ $(grep -c '^<1[45]>1 2026-03-01T10:00:0.* importhost .*UPLOAD-' <<<"$exported") -eq 3 ]] || fail "log export: $exported"
+[[ $(grep -c '^<1[45]>1 2026-03-01T1[01]:00:0.* importhost .*UPLOAD-' <<<"$exported") -eq 3 ]] || fail "log export: $exported"
+grep -q '2026-03-01T11:00:00+01:00 importhost .*UPLOAD-one' <<<"$exported" || fail "time zone ignored: $exported"
 csv=$(export_as csv)
 has "$csv" 'ReceivedAt,DeviceReportedTime,Facility,Severity,Host,Program,Message' "CSV header"
 [[ $(grep -c importhost <<<"$csv") -eq 3 ]] || fail "CSV export: $csv"
@@ -267,7 +269,7 @@ if [[ "$COVERAGE" == --coverage ]]; then
   dc cp web-frontend:/coverage "$TMP/recordings" >/dev/null 2>&1
   mkdir -p coverage
   docker run --rm --user "$(id -u):$(id -g)" -v "$TMP/recordings:/recordings:ro" \
-    -v "$PWD/web-frontend/tests/coverage-clover.php:/clover.php:ro" --entrypoint php "$IMAGE_WEB:$APP_VERSION" \
+    -v "$PWD/web-frontend/tests/coverage-clover.php:/clover.php:ro" --entrypoint php "$IMAGE_WEB:$TAG" \
     -d auto_prepend_file='' /clover.php /recordings /var/www/html "$PWD/web-frontend/web" > coverage/clover-e2e.xml
   ok "coverage of $(grep -c '<file ' coverage/clover-e2e.xml) PHP files"
 fi

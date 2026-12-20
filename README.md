@@ -54,10 +54,10 @@ No source code is needed, only a folder with two files: `docker-compose.yml` and
 base=https://raw.githubusercontent.com/lferrarotti74/SysLog-WebServer/main
 curl -fsSLO $base/docker-compose.yml
 curl -fsSL -o .env $base/.env.example && chmod 600 .env
-# edit .env: passwords, TLS names and APP_VERSION (the version to run)
+# edit .env: passwords, TLS names and TAG (the version to run)
 docker compose up -d
 ```
-To upgrade, change `APP_VERSION`, download the compose file again, then
+To upgrade, change `TAG`, download the compose file again, then
 `docker compose pull && docker compose up -d`. Images are also on `ghcr.io/lferrarotti74`: set
 `IMAGE_SYSLOG` and `IMAGE_WEB` in `.env` to use them.
 
@@ -94,9 +94,9 @@ The version is kept only in the `VERSION` file (`vX.Y.Z`). To release: set it, m
 Then run **Actions → Create Release**
 with the same tag (dry run first). To show the version in the footer of a local build:
 ```bash
-APP_VERSION=$(cat VERSION) docker compose up -d --build
+TAG=$(cat VERSION) docker compose up -d --build
 ```
-Without it the footer shows `dev`.
+`TAG` is required: `.env` sets it, and with `TAG=dev` the footer shows `dev`.
 
 ## Data, TLS and upgrades
 See [docs/database-and-tls.md](docs/database-and-tls.md). Upgrading from MySQL 8.0 needs a script:
