@@ -41,26 +41,11 @@ class Database {
     /**
      * Get the singleton instance of the Database class
      *
-     * @param array|null $config Application configuration array
-     * @return Database|null Database instance or null on failure
+     * @param array $config Application configuration array, used by the first call
+     * @return Database
      */
-    public static function getInstance($config = null) {
-        if (self::$instance === null) {
-            try {
-                if ($config === null) {
-                    // Try to load config from the default location if not provided
-                    $config = require dirname(__DIR__) . '/config.php';
-                    if (!isset($config['database'])) {
-                        error_log('Database configuration required for first initialization');
-                        return null;
-                    }
-                }
-                self::$instance = new Database($config);
-            } catch (Exception $e) {
-                error_log('Error creating Database instance: ' . $e->getMessage());
-                return null;
-            }
-        }
+    public static function getInstance(array $config) {
+        self::$instance ??= new Database($config);
         return self::$instance;
     }
 
@@ -87,12 +72,8 @@ class Database {
                 $settings['database']
             );
 
-            if ($this->connection->connect_error) {
-                error_log('Database connection failed: ' . $this->connection->connect_error);
-            } else {
-                $this->connection->set_charset('utf8mb4');
-                $this->logConnection($settings);
-            }
+            $this->connection->set_charset('utf8mb4');
+            $this->logConnection($settings);
         } catch (Exception $e) {
             error_log('Database connection error: ' . $e->getMessage());
         }
@@ -129,7 +110,8 @@ class Database {
             // Simple query to test connection
             $this->connection->query('SELECT 1');
         } catch (Exception $e) {
-            // Reconnect if connection is lost
+            // Reconnect if connection is lost, and never hand out the dead one
+            $this->connection = null;
             $this->connect();
 
             // If reconnection failed, return null

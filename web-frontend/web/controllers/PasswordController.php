@@ -9,84 +9,32 @@ require_once dirname(__DIR__) . '/models/Auth.php';
 class PasswordController extends BaseController {
     const FORM_VIEW = '/views/auth/change_password.php';
     private $auth;
-    private $dbAvailable = true;
 
     public function __construct() {
         parent::__construct();
 
-        // Check if database is available
-        if ($this->database === null) {
-            $this->dbAvailable = false;
-            error_log('Database not available in PasswordController');
-        }
-
-        try {
-            $this->auth = new Auth();
-        } catch (Exception $e) {
-            error_log('Error initializing Auth in PasswordController: ' . $e->getMessage());
-            $this->dbAvailable = false;
-        }
+        $this->auth = new Auth();
     }
 
     public function showChangePasswordForm() {
-        // Check for database error
-        if (!$this->dbAvailable) {
-            $error = 'Database connection error. Please try again later or contact the administrator.';
-            $success = '';
-
-            // Generate CSRF token if not exists
-            if (!isset($_SESSION['csrf_token'])) {
-                $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-            }
-
-            // Include the view
-            require_once dirname(__DIR__) . self::FORM_VIEW;
-            return;
-        }
-
         // Ensure user is logged in
         $this->auth->requireLogin();
 
         // Initialize variables for the view
         $error = '';
         $success = '';
-
-        // Generate CSRF token if not exists
-        if (!isset($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
 
         // Include the view
         require_once dirname(__DIR__) . self::FORM_VIEW;
     }
 
     public function changePassword() {
-        // Check for database error
-        if (!$this->dbAvailable) {
-            $error = 'Database connection error. Please try again later or contact the administrator.';
-            $success = '';
-
-            // Generate CSRF token if not exists
-            if (!isset($_SESSION['csrf_token'])) {
-                $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-            }
-
-            // Include the view
-            require_once dirname(__DIR__) . self::FORM_VIEW;
-            return;
-        }
-
         // Ensure user is logged in
         $this->auth->requireLogin();
 
         // Initialize variables for the view
         $error = '';
         $success = '';
-
-        // Generate CSRF token if not exists
-        if (!isset($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
 
         try {
             // Validate CSRF token

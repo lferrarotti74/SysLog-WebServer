@@ -3,6 +3,11 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
+### Changed
+- Expired sign-in sessions are removed at each sign-in, instead of on one request in a hundred
+- The development-only `?debug` page moved into `debug_helper.php`: run
+  `rm web-frontend/web/debug_helper.php && ./create-debug-helper.sh` to get it back
+- Removed code that could never run, and added tests: SonarQube Cloud coverage is now complete
 ### Fixed
 - The first start no longer fails on slow storage: MySQL gets up to ten minutes to set up, and
   counts as healthy only once it accepts network connections

@@ -1,6 +1,5 @@
 <?php
 // Enable debug mode for troubleshooting timestamp parsing issues if not already defined
-defined('DEBUG_MODE') || define('DEBUG_MODE', true);
 
 /**
  * Utility Functions
@@ -32,7 +31,7 @@ function parseSyslogLine($line) {
     $parsed = $facilitySeverity ? parseFacilitySeverityFormat($line) : false;
 
     $line = trim($line);
-    if (!$parsed && !empty($line)) {
+    if (!$parsed && $line !== '') {
         $parsed = parseRfc3164($line) ?? parseRfc5424($line) ?? parseIsoLine($line)
             ?? parseUnprefixedLine($line) ?? importedEntry(date(DATE_FORMAT), 'unknown', $line);
     }
@@ -203,17 +202,5 @@ if (!function_exists('debug_log')) {
         log_debug($title, ['data' => $data]);
 
         return $debugLog;
-    }
-}
-
-/**
- * Get all debug logs collected during this request
- *
- * @return array Array of debug log entries
- */
-if (!function_exists('get_debug_logs')) {
-    function get_debug_logs() {
-        global $debugLog;
-        return $debugLog ?? [];
     }
 }

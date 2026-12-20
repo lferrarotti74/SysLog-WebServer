@@ -26,28 +26,18 @@ class Auth {
     private $userModel;
 
     /**
-     * Redirect to a different location
-     *
-     * Handles redirection with proper header handling and fallback to JavaScript
+     * Redirect to a different location and end the request
      *
      * @param string $location URL to redirect to
      * @return void
      */
     public function redirect($location) {
-        // Clear any output buffers before sending headers
+        // Discard the page built so far
         if (ob_get_level()) {
             ob_end_clean();
         }
-
-        // Check if headers have already been sent
-        if (!headers_sent()) {
-            header("Location: $location");
-            exit;
-        } else {
-            // If headers already sent, use JavaScript redirect as fallback
-            echo "<script>window.location.href='$location';</script>";
-            exit;
-        }
+        header("Location: $location");
+        exit;
     }
 
     /**
@@ -66,24 +56,7 @@ class Auth {
         $config = require dirname(__DIR__) . '/config.php';
         $sessionManager = SessionManager::getInstance($config['session'] ?? []);
 
-        try {
-            $database = Database::getInstance($config);
-
-            if ($database === null) {
-                error_log('Database instance is null in Auth constructor');
-                return; // Continue without database functionality
-            }
-
-            $this->userModel = new UserModel($database);
-        } catch (Exception $e) {
-            error_log('Error initializing Auth: ' . $e->getMessage());
-            // Continue without database functionality
-        }
-
-        // Clean expired sessions periodically
-        if (isset($this->userModel) && random_int(1, 100) === 1) {
-            $this->userModel->cleanExpiredSessions();
-        }
+        $this->userModel = new UserModel(Database::getInstance($config));
     }
 
     /**
@@ -166,6 +139,8 @@ class Auth {
 
         $user = $this->userModel->authenticate($username, $password);
         if ($user) {
+            // Sign-ins are rare enough to tidy up each time
+            $this->userModel->cleanExpiredSessions();
             $sessionId = bin2hex(random_bytes(32));
             if ($this->userModel->createSession(
                 $user['id'],
@@ -257,12 +232,6 @@ class Auth {
      */
     public function changePassword($currentPassword, $newPassword) {
         if (!$this->isLoggedIn()) {
-            return false;
-        }
-
-        // Check if userModel is available
-        if (!isset($this->userModel)) {
-            error_log("DEBUG: UserModel not available, cannot change password.");
             return false;
         }
 

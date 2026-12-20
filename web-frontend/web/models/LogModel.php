@@ -9,6 +9,9 @@ require_once __DIR__ . '/LogStorageException.php';
  * Updated to match the improved MySQL schema with all new columns.
  */
 class LogModel {
+    /** What an export reads of each entry */
+    const EXPORT_COLUMNS = ['ReceivedAt', 'DeviceReportedTime', 'Facility', 'Priority', 'FacilityName',
+                            'SeverityName', 'FromHost', 'ProgramName', 'SysLogTag', 'Message'];
     const LOG_ERROR = 'LogModel::getFilteredLogs error';
     const NO_ENTRIES = 'No entries';
     const DATE_FORMAT = 'Y-m-d H:i:s';
@@ -282,19 +285,17 @@ class LogModel {
      */
     public function exportLogs($filters, callable $callback) {
         [$where, $params] = $this->buildWhere($filters);
-        $columns = ['ReceivedAt', 'DeviceReportedTime', 'Facility', 'Priority', 'FacilityName',
-                    'SeverityName', 'FromHost', 'ProgramName', 'SysLogTag', 'Message'];
-        $stmt = $this->db->prepare('SELECT ' . implode(', ', $columns) .
+        $stmt = $this->db->prepare('SELECT ' . implode(', ', self::EXPORT_COLUMNS) .
             ' FROM SystemEvents WHERE 1=1' . $where . ' ORDER BY DeviceReportedTime, ID');
         if ($params) {
             $stmt->bind_param(str_repeat('s', count($params)), ...$params);
         }
         $stmt->execute();
-        $values = array_fill(0, count($columns), null);
+        $values = array_fill(0, count(self::EXPORT_COLUMNS), null);
         $stmt->bind_result(...$values);
         while ($stmt->fetch()) {
             $row = [];
-            foreach ($columns as $i => $column) {
+            foreach (self::EXPORT_COLUMNS as $i => $column) {
                 $row[$column] = $values[$i];
             }
             $callback($row);

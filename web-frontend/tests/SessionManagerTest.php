@@ -81,4 +81,25 @@ final class SessionManagerTest extends TestCase
 
         $this->assertArrayNotHasKey('syslog_session', $_SESSION);
     }
+
+    public function testAnOldSessionIdIsReplaced(): void
+    {
+        $this->storedSession(['_session_started_at' => time(), '_session_last_activity' => time(),
+                              '_session_ip' => '', '_session_user_agent' => '', 'syslog_session' => 'x',
+                              '_session_last_regenerated' => time() - 3600]);
+        $before = session_id();
+        @$this->manager();
+
+        $this->assertNotSame($before, session_id());
+        $this->assertSame('x', $_SESSION['syslog_session']);
+        $this->assertEqualsWithDelta(time(), $_SESSION['_session_last_regenerated'], 5);
+    }
+
+    public function testAMissingTokenIsCreatedWhenAskedFor(): void
+    {
+        $manager = $this->manager();
+        unset($_SESSION['csrf_token']);
+
+        $this->assertSame(64, strlen($manager->getCSRFToken()));
+    }
 }

@@ -100,6 +100,32 @@ if (!function_exists('get_debug_logs')) {
     }
 }
 
+// Request details in the log
+if (class_exists('Logger')) {
+    $logger = Logger::getInstance();
+    $logger->debug('PHP Version: ' . phpversion());
+    $logger->debug('PHP Memory Limit: ' . ini_get('memory_limit'));
+    $logger->debug('PHP Max Execution Time: ' . ini_get('max_execution_time') . ' seconds');
+    $logger->debug('Environment Variables: ' . print_r($_ENV, true));
+    $logger->debug('Log directory permissions: ' . substr(sprintf('%o', fileperms(__DIR__ . '/logs')), -4));
+}
+
+// Add ?debug to any address for a page about this PHP installation
+if (isset($_GET['debug'])) {
+    echo "<h2>System Debug Information</h2>";
+    echo "<h3>PHP Configuration</h3><details><summary>PHP Info</summary>";
+    phpinfo();
+    echo "</details>";
+    echo "<h3>Environment Variables</h3><pre>" . htmlspecialchars(print_r($_ENV, true)) . "</pre>";
+    echo "<h3>File Permissions Check</h3>";
+    foreach (['views/', 'controllers/', 'models/', 'assets/'] as $file) {
+        $path = __DIR__ . '/' . $file;
+        echo "$file: " . (is_readable($path) ? 'Readable' : 'NOT Readable') .
+             " | " . (is_writable($path) ? 'Writable' : 'NOT Writable') . "<br>";
+    }
+    exit;
+}
+
 // Register shutdown function to display debug information
 register_shutdown_function(function() {
     // Only proceed if in debug mode and not an AJAX request
