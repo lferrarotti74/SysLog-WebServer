@@ -89,11 +89,13 @@ services:
     networks:
       - syslog-network
     healthcheck:
-      test: ["CMD", "bash", "-c", "MYSQL_PWD='${MYSQL_ROOT_PASSWORD:-rootpassword}' mysql -h localhost -u root -e 'SELECT 1;' || exit 1"]
+      # Over TCP: the temporary server that sets up a new database listens on the socket only
+      test: ["CMD", "bash", "-c", "MYSQL_PWD='${MYSQL_ROOT_PASSWORD:-rootpassword}' mysql -h 127.0.0.1 -u root -e 'SELECT 1;' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 60s
+      # The first start on slow storage takes minutes. A healthy check ends this period at once
+      start_period: 600s
 
   web-frontend:
     image: ${IMAGE_WEB:-lferrarotti74/syslog-web}:${TAG:?TAG not set - set it in .env to a version such as v0.2.3, or to dev to build from source}

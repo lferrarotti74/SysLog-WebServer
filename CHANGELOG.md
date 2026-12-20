@@ -3,6 +3,9 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
+### Fixed
+- The first start no longer fails on slow storage: MySQL gets up to ten minutes to set up, and
+  counts as healthy only once it accepts network connections
 
 ## [0.2.3] - 2026-12-20
 ### Changed
