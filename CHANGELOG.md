@@ -3,6 +3,8 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
+
+## [0.2.4] - 2026-12-20
 ### Changed
 - Expired sign-in sessions are removed at each sign-in, instead of on one request in a hundred
 - The development-only `?debug` page moved into `debug_helper.php`: run
