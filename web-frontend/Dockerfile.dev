@@ -1,7 +1,7 @@
 # web-frontend/Dockerfile.dev - Optional enhanced development image
 # This extends your existing Dockerfile with development tools
 
-FROM php:8.4-apache
+FROM php:8.6-apache
 
 # Install PHP extensions and development tools.
 # Xdebug is optional: a failed install does not stop the build.
